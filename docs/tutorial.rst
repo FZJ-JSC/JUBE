@@ -111,7 +111,7 @@ Input format
 *JUBE* supports two different types of input formats: *XML* based files and *YAML* based files. Both formats support the same amount of *JUBE*
 features and you can select your more preferred input format.
 
-The following sections will always show all examples using both formats. However the explanations will mostly stick to the *XML* format but can be easily transferred 
+The following sections will always show all examples using both formats. However the explanations will mostly stick to the *XML* format but can be easily transferred
 to the *YAML* solution.
 
 Both formats depends on a specific special character handling. More details can be found in the following FAQ sections:
