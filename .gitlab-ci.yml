@@ -253,6 +253,15 @@ tests:substitute_tests:
 tests:database_interface_tests:
     <<: *run_test
 
+tests:python_linter:
+    dependencies: []
+    stage: tests
+    before_script:
+        - python3 -V  # Print out python version for debugging
+        - pip3 install ruff
+    script:
+        - ruff check .
+
 deploy:dist_package:
     stage: deploy
     <<: *clone_repo
