@@ -59,11 +59,10 @@ class TestResultFigureExample(TestCase.TestExample):
         Overwrites the original test (TestExample.test_for_equal_result_data())
         for the result output to allow an example specific test.
         """
-        fig_names = [os.path.join(os.getcwd(),"group_fig.pdf"), "result/fig.png"]
         for run_path, command_wps in self._wp_paths.items():
-            for fig_name in fig_names:
+            fig_paths = [os.path.join(os.getcwd(), "group_fig.pdf"), os.path.join(run_path, "result/fig.png")]
+            for fig_path in fig_paths:
                 # Test if result figure exists
-                fig_path = os.path.join(run_path, fig_name)
                 self.assertTrue(os.path.isfile(fig_path), "Error: Figure in path {0} "
                                "does not exist".format(fig_path))
 
