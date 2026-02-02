@@ -22,6 +22,7 @@ import unittest
 import os
 from examples_tests import TestCase
 
+
 class TestResultFigureExample(TestCase.TestExample):
 
     """Class for testing the result_database example"""
@@ -64,7 +65,7 @@ class TestResultFigureExample(TestCase.TestExample):
             for fig_path in fig_paths:
                 # Test if result figure exists
                 self.assertTrue(os.path.isfile(fig_path), "Error: Figure in path {0} "
-                               "does not exist".format(fig_path))
+                                "does not exist".format(fig_path))
 
     @classmethod
     def tearDownClass(cls):
@@ -77,6 +78,7 @@ class TestResultFigureExample(TestCase.TestExample):
         group_fig_path = os.path.join(os.getcwd(),"group_fig.pdf")
         if os.path.exists(group_fig_path):
             os.remove(group_fig_path)
+
 
 if __name__ == "__main__":
     unittest.main()
