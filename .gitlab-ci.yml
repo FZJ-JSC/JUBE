@@ -162,14 +162,15 @@ build:site:
           changes:
             - docs/**/* # all files under folder 'docs'
 
-build:package:
+packaging:hatch:
     stage: packaging
     script:
         - pip3 install hatch
         - hatch build -t sdist
-    #rules:
-    #    - if: '$CI_COMMIT_TAG =~ /^REL-.*/'
-    #    - if: '$CI_COMMIT_BRANCH == "master"'
+    rules:
+        - if: '$CI_COMMIT_BRANCH == "master"'
+        - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+        - if: $CI_COMMIT_TAG =~ /^REL-.*/
     artifacts:
         paths:
             - dist/*
@@ -216,11 +217,12 @@ tests:site:
 
 tests:packaging:
     stage: tests
-    needs:
-        - build:package
-    #rules:
-    #    - if: '$CI_COMMIT_TAG =~ /^REL-.*/'
-    #    - if: '$CI_COMMIT_BRANCH == "master"'
+    needs: 
+        - packaging:hatch
+    rules:
+        - if: '$CI_COMMIT_BRANCH == "master"'
+        - if: '$CI_PIPELINE_SOURCE == "merge_request_event" && $CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "master"'
+        - if: $CI_COMMIT_TAG =~ /^REL-.*/
     before_script:
         - pip3 install dist/*.tar.gz
     script:
