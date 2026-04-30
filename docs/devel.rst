@@ -105,20 +105,25 @@ Documentation creation
 Inside the ``docs`` directory you can use::
 
    >>> make html        #create html docu files
-   >>> make pdflatex    #create pdf  docu file
+   >>> make latexpdf    #create pdf  docu file
    >>> make update_help #update jube command line help
 
-Create distribution
+Build distribution
 -------------------
 
-Inside the main *JUBE* directory you can use::
+To build the distribution files and store them in the ``dist/`` directory, run the following command::
 
    >>> hatch build
 
-to update the distribution files inside the dist directory.
+Before building:
 
-* Check version before building with ``hatch``
+* Check version with ``hatch version``
 * Store a completely new mayor version inside the tags area of the repository
+
+Installation: After building, install the package using::
+
+   >>> pip install dist/<file-name>
+
 
 Database documentation
 ----------------------
