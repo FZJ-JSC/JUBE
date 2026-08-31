@@ -349,7 +349,7 @@ Glossary
       * ``type`` is optional (only used for sorting, default: ``string``)
       * ``mode`` is optional (used for script-types, default: ``text``)
       * ``separator`` is optional, default: ``,``
-      * ``export`` is optional, if set to ``true`` the parameter will be exported to the shell environment when using ``<do>``
+      * ``export`` is optional, if set to ``true`` the parameter will be exported to the shell environment of a step
       * ``unit`` is optional, will be used in the result table
       * if the text contains the given (or the implicit) separator, a template will be created
       * use of another parameter:
@@ -582,7 +582,7 @@ Glossary
 
      * ``export="true"``
 
-       * the environment of the current step will be exported to an dependent step
+       * the environment of the current step will be exported to a directly dependent step
 
      * ``iterations`` is optional. All workpackages within this step will be executed multiple times if the iterations value is used.
      * ``cycles`` is optional. All ``<do>`` commands within the step will be executed ``cycles``-times
@@ -1047,10 +1047,12 @@ Glossary
         * ``$jube_wp_parent_<parent_name>_id``: workpackage id of selected parent step
         * ``$jube_wp_relpath``: relative path to workpackage work directory (relative towards configuration file)
         * ``$jube_wp_abspath``: absolute path to workpackage work directory
-        * ``$jube_wp_envstr``: a string containing all exported parameter in shell syntax::
+        * ``$jube_wp_envstr``: a string containing all exported **parameter** in shell syntax::
 
             export par=$par
             export par2=$par2
 
-        * ``$jube_wp_envlist``: list of all exported parameter names
+          It does **not** contain manually exported variables in a ``<do>``, e.g. ``<do>export XYZ=123</do>``, or the exported environment of a step!
+
+        * ``$jube_wp_envlist``: list of all exported **parameter** names
         * ``$jube_wp_cycle``: id of current step cycle (starts at 0)

@@ -624,7 +624,7 @@ will be available inside the next ``<do>`` within the same ``<step>``.
 By using ``export="true"`` inside of a ``<parameter>`` you can export additional variables to your *Shell* environment. Be aware that this example uses
 ``$$`` to explicitly use *Shell* substitution instead of *JUBE* substitution.
 
-You can also export the complete environment of a step to a dependent step by using ``export="true"`` inside of ``<step>``.
+You can also export the complete environment of a step to a directly dependent step by using ``export="true"`` inside of ``<step>``.
 
 .. index:: parameter dependencies
 
