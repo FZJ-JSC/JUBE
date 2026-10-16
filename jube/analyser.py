@@ -305,13 +305,16 @@ class Analyser(object):
                             (pattern.name not in new_result_dict):
                         default = pattern.default_value
                         # Convert default value
-                        if pattern.content_type == "int":
-                            if default == "nan":
-                                default = float("nan")
-                            else:
-                                default = int(float(default))
-                        elif pattern.content_type == "float":
-                            default = float(default)
+                        try:
+                            if pattern.content_type == "int":
+                                if default == "nan":
+                                    default = float("nan")
+                                else:
+                                    default = int(float(default))
+                            elif pattern.content_type == "float":
+                                default = float(default)
+                        except ValueError:
+                            raise ValueError('The default value "{0}" for pattern "{1}" cannot be represented as a "{2}"'.format(default, pattern.name, pattern.content_type))
                         new_result_dict[pattern.name] = default
                         new_result_dict[pattern.name + "_cnt"] = 0
                         new_result_dict[pattern.name + "_first"] = default
@@ -441,9 +444,9 @@ class Analyser(object):
                     else:
                         new_match_list.append(match)
                 except ValueError:
-                    LOGGER.warning(('"{0}" cannot be represented ' +
-                                    'as a "{1}"')
-                                   .format(match, pattern.content_type))
+                    LOGGER.warning(('Warning: The match "{0}" for pattern "{1}" cannot be represented ' +
+                                    'as a "{2}"')
+                                   .format(match, pattern.name, pattern.content_type))
             match_list = new_match_list
 
             if len(match_list) > 0:
@@ -474,7 +477,7 @@ class Analyser(object):
                                 match_dict[pattern.name]["sum2"] = match ** 2
                         except OverflowError:
                             LOGGER.warning(
-                                "Squared sum cannot be represented, " +
+                                "Warning: Squared sum cannot be represented, " +
                                 "numerical result out of range.")
                             match_dict[pattern.name]["sum2"] = math.nan
 

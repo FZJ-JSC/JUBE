@@ -192,7 +192,7 @@ class GenericResult(Result):
         for select_name in select:
             # Check if given names exist in keys
             if select_name not in key_names:
-                LOGGER.warning("The result database does not contain a pattern "
+                LOGGER.warning("Warning: The result database does not contain a pattern "
                                "or parameter with the name '{0}'. This "
                                "name will be ignored for selection."
                                .format(select_name))
@@ -201,7 +201,7 @@ class GenericResult(Result):
                 unique_select.append(select_name)
             elif select_name not in multiple_select:
                 multiple_select.append(select_name)
-                LOGGER.warning("The pattern or parameter name {} occurs more "
+                LOGGER.warning("Warning: The pattern or parameter name {} occurs more "
                                "than once. These additional occurrences are "
                                "ignored for selection.".format(select_name))
 
@@ -211,7 +211,7 @@ class GenericResult(Result):
         for exclude_name in exclude:
             # Check if given names exist in keys
             if exclude_name not in key_names:
-                LOGGER.warning("The result database does not contain a pattern "
+                LOGGER.warning("Warning: The result database does not contain a pattern "
                                "or parameter with the name '{0}'. This "
                                "name will be ignored for exclusion."
                                .format(exclude_name))
@@ -220,7 +220,7 @@ class GenericResult(Result):
                 unique_exclude.append(exclude_name)
             elif exclude_name not in multiple_exclude:
                 multiple_exclude.append(exclude_name)
-                LOGGER.warning("The pattern or parameter name {} occurs more "
+                LOGGER.warning("Warning: The pattern or parameter name {} occurs more "
                                "than once. These additional occurrences are "
                                "ignored for exclusion.".format(exclude_name))
 
