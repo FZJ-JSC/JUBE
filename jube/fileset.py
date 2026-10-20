@@ -319,9 +319,9 @@ class Prepare(jube.step.Operation):
             "fileset_name": fileset_name
         }
         if self._stdout_filename is not None:
-            do_data["stdout"] = self._stdout_filename
+            do_data["stdout_filename"] = self._stdout_filename
         if self._stderr_filename is not None:
-            do_data["stderr"] = self._stderr_filename
+            do_data["stderr_filename"] = self._stderr_filename
         if self._active != "true":
             do_data["active"] = self._active
         if self._work_dir is not None:
