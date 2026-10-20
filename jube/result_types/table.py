@@ -145,7 +145,7 @@ class Table(KeyValuesResult):
             column_data["column_name"] = column_data.pop("name")
             column_data["table_name"] = table_name
             if self._colw is not None:
-                column_data["colw"] = str(self._colw)
+                column_data["colw"] = self._colw
             db.insert("ResultTableColumn", column_data)
 
     def __init__(self, name, style="csv",

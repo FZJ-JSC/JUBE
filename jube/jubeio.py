@@ -629,7 +629,7 @@ class Parser(object):
                 parameter_names.append(name)
                 parameter = jube.parameter.Parameter.create_parameter(
                     name, value, separator, datatype, selected,
-                    mode, unit, export, update_mode=update_mode, idx=idx,
+                    mode, unit, bool(export), update_mode=update_mode, idx=idx,
                     eval_helper=None, fixed=False, duplicate=duplicate)
                 parameterset.add_parameter(parameter)
 
@@ -1102,8 +1102,10 @@ class Parser(object):
             if check_tags:
                 self._control_check_tags(tags_tree)
 
-            forced = Parser._get_attr(
-                tags_tree, "forced", "false").lower() == "true" or forced
+            forced_str = Parser._get_attr(tags_tree, "forced", "false").lower()
+            if forced_str not in ["true", "false"]:
+                raise ValueError("Supported values for <tags forced>: true, false")
+            forced = forced_str == "true" or forced
 
             # find tag documentation
             for element in tags_tree:
@@ -1358,15 +1360,26 @@ class Parser(object):
         name = Parser._attribute_from_element(etree_step, "name")
         LOGGER.debug('  Parsing <step name="{0}">'.format(name))
         tmp = Parser._get_attr(etree_step, "depend", "")
-        iterations = int(Parser._get_attr(etree_step, "iterations", "1"))
+        try:
+            iterations = int(Parser._get_attr(etree_step, "iterations", "1"))
+        except ValueError:
+            raise ValueError(f'Supported values for <step iterations> of step "{name}": integer values')
         alt_work_dir = Parser._get_attr(etree_step, "work_dir")
-        export = Parser._get_attr(
-            etree_step, "export", "false").lower() == "true"
+        export = Parser._get_attr(etree_step, "export", "false").lower()
+        if export not in ["true", "false"]:
+            raise ValueError(f'Supported values for <step export> of step "{name}": true, false')
+        export = export == "true"
         max_wps = Parser._get_attr(etree_step, "max_async", "0")
         active = Parser._get_attr(etree_step, "active", "true")
         suffix = Parser._get_attr(etree_step, "suffix", "")
-        cycles = int(Parser._get_attr(etree_step, "cycles", "1"))
-        procs = int(Parser._get_attr(etree_step, "procs", "1"))
+        try:
+            cycles = int(Parser._get_attr(etree_step, "cycles", "1"))
+        except ValueError:
+            raise ValueError(f'Supported values for <step cycles> of step "{name}": integer values')
+        try:
+            procs = int(Parser._get_attr(etree_step, "procs", "1"))
+        except ValueError:
+            raise ValueError(f'Supported values for <step procs> of step "{name}": integer values')
         do_log_file = Parser._get_attr(etree_step, "do_log_file", "None")
         do_log_file = None if do_log_file == "None" else do_log_file
         do_log_file = None if do_log_file == "False" else do_log_file
@@ -1391,7 +1404,7 @@ class Parser(object):
                 stdout_filename = Parser._get_attr(element, "stdout")
                 stderr_filename = Parser._get_attr(element, "stderr")
                 active = Parser._get_attr(element, "active", "true")
-                shared_str = Parser._get_attr(element, "shared", "false")
+                shared_str = Parser._get_attr(element, "shared", "false").lower()
                 alt_work_dir = Parser._get_attr(element, "work_dir")
                 if shared_str.lower() == "true":
                     if shared_name is None:
@@ -1405,8 +1418,7 @@ class Parser(object):
                 elif shared_str.lower() == "false":
                     shared = False
                 else:
-                    raise ValueError('shared="{0}" not allowed. '.format(shared_str) +
-                                     'Must be "true" or "false"')
+                    raise ValueError(f'Supported values for <do shared> in step "{name}": true, false')
 
                 cmd = element.text
                 if cmd is None:
@@ -1482,9 +1494,10 @@ class Parser(object):
         """Extract an analyser from etree"""
         valid_tags = ["use", "analyse"]
         name = Parser._attribute_from_element(etree_analyser, "name")
-        reduce_iteration = \
-            Parser._get_attr(etree_analyser, "reduce",
-                             "true").lower() == "true"
+        reduce_iteration = Parser._get_attr(etree_analyser, "reduce","true").lower()
+        if reduce_iteration not in ["true", "false"]:
+            raise ValueError(f'Supported values for <analyser reduce> in analyser "{name}": true, false')
+        reduce_iteration = reduce_iteration == "true"
         analyser = jube.analyser.Analyser(name, reduce_iteration)
         LOGGER.debug('  Parsing <analyser name="{0}">'.format(name))
         for element in etree_analyser:
@@ -1676,8 +1689,10 @@ class Parser(object):
         sort_names = [sort_name.strip() for sort_name in sort_names]
         sort_names = [
             sort_name for sort_name in sort_names if len(sort_name) > 0]
-        transpose = Parser._get_attr(
-            etree_table, "transpose", "false").lower() == "true"
+        transpose = Parser._get_attr(etree_table, "transpose", "false").lower()
+        if transpose not in ["true", "false"]:
+            raise ValueError(f'Supported values for <table transpose> of table "{name}": true, false')
+        transpose = transpose == "true"
         res_filter = Parser._get_attr(etree_table, "filter")
         table = jube.result_types.table.Table(name, style, separator,
                                               sort_names, transpose,
@@ -1692,7 +1707,10 @@ class Parser(object):
                 raise ValueError("Empty <column> not allowed")
             colw = Parser._get_attr(element, "colw")
             if colw is not None:
-                colw = int(colw)
+                try:
+                    colw = int(colw)
+                except ValueError:
+                    raise ValueError(f'Supported values for <column colw> of column "{column_name}": integer values')
             title = Parser._get_attr(element, "title")
             format_string = Parser._get_attr(element, "format")
             table.add_column(column_name, colw, format_string, title)
@@ -1729,8 +1747,10 @@ class Parser(object):
                 raise ValueError("Empty <key> not allowed")
             title = Parser._get_attr(element, "title")
             format_string = Parser._get_attr(element, "format")
-            primekey = Parser._get_attr(
-                element, "primekey", "false").lower() == "true"
+            primekey = Parser._get_attr(element, "primekey", "false").lower()
+            if primekey not in ["true", "false"]:
+                raise ValueError(f'Supported values for <key primekey> of key "{key_name}": true, false')
+            primekey = primekey == "true"
             database.add_key(key_name, format_string, title, primekey)
         return database
 
@@ -1743,16 +1763,21 @@ class Parser(object):
         name = Parser._attribute_from_element(etree_figure, "name")
         showfig = Parser._get_attr(etree_figure, "showfig", "true").lower()
         if showfig not in ["true", "false"]:
-            raise ValueError(
-                "Supported values for <figure showfig>: true, false")
+            raise ValueError(f'Supported values for <figure showfig> of figure "{name}": true, false')
         showfig = showfig == "true"
         savefig = Parser._get_attr(etree_figure, "savefig")
         title = Parser._get_attr(etree_figure, "title", "")
         res_filter = Parser._get_attr(etree_figure, "filter")
-        nrows = int(Parser._get_attr(etree_figure, "nrows", "0"))
+        try:
+            nrows = int(Parser._get_attr(etree_figure, "nrows", "0"))
+        except ValueError:
+            raise ValueError(f'Supported values for <figure nrows> of figure "{name}": integer values')
         if nrows < 0:
             nrows = 0
-        ncols = int(Parser._get_attr(etree_figure, "ncols", "0"))
+        try:
+            ncols = int(Parser._get_attr(etree_figure, "ncols", "0"))
+        except ValueError:
+            raise ValueError(f'Supported values for <figure ncols> of figure "{name}": integer values')
         if ncols < 0:
             nrows = 0
 
@@ -1763,19 +1788,16 @@ class Parser(object):
             Parser._check_tag(etree_plot, ["plot"])
             legend = Parser._get_attr(etree_plot, "legend", "false").lower()
             if legend not in ["true", "false"]:
-                raise ValueError(
-                    "Supported values for <figure legend>: true, false")
+                raise ValueError(f'Supported values for <plot legend> of figure "{name}": true, false')
             legend = legend == "true"
             xlabel = Parser._get_attr(etree_plot, "xlabel", "")
             ylabel = Parser._get_attr(etree_plot, "ylabel", "")
             xscale = Parser._get_attr(etree_plot, "xscale", "")
             if xscale not in valid_scale_types and xscale != "":
-                raise ValueError("Supported values for <plot xscale>: {}"
-                                 .format(", ".join(valid_scale_types)))
+                raise ValueError(f'Supported values for <plot xscale> of figure "{name}": {", ".join(valid_scale_types)}')
             yscale = Parser._get_attr(etree_plot, "yscale", "")
-            if yscale not in valid_scale_types and xscale != "":
-                raise ValueError("Supported values for <plot yscale>: {}"
-                                 .format(", ".join(valid_scale_types)))
+            if yscale not in valid_scale_types and yscale != "":
+                raise ValueError(f'Supported values for <plot yscale> of figure "{name}": {", ".join(valid_scale_types)}')
 
             plot_data = list()
             for etree_data in etree_plot:
@@ -1787,8 +1809,7 @@ class Parser(object):
                 groupby = [g.strip() for g in groupby if g.strip() != ""]
                 data_type = Parser._get_attr(etree_data, "type", "line")
                 if data_type not in valid_plot_types:
-                    raise ValueError("Supported values for <data type>: {}"
-                                     .format(", ".join(valid_plot_types)))
+                    raise ValueError(f'Supported values for <data type> of figure "{name}": {", ".join(valid_plot_types)}')
                 label = Parser._get_attr(etree_data, "label", "")
                 color = Parser._get_attr(etree_data, "color", "")
                 marker = Parser._get_attr(etree_data, "marker", "")
@@ -1796,8 +1817,7 @@ class Parser(object):
                 sort_data = Parser._get_attr(
                     etree_data, "sort", "false").lower()
                 if sort_data not in ["true", "false"]:
-                    raise ValueError(
-                        "Supported values for <data sort_data>: true, false")
+                    raise ValueError(f'Supported values for <data sort_data> of figure "{name}": true, false')
                 sort_data = sort_data == "true"
 
                 figure.add_key(x)
@@ -1823,7 +1843,10 @@ class Parser(object):
         syslog_host = Parser._get_attr(etree_syslog, "host")
         syslog_port = Parser._get_attr(etree_syslog, "port")
         if syslog_port is not None:
-            syslog_port = int(syslog_port)
+            try:
+                syslog_port = int(syslog_port)
+            except ValueError:
+                raise ValueError(f'Supported values for <syslog port> of syslog "{name}": integer values')
         syslog_fmt_string = Parser._get_attr(etree_syslog, "format")
         sort_names = Parser._get_attr(etree_syslog, "sort", "").split(
             jube.conf.DEFAULT_SEPARATOR)
@@ -2082,8 +2105,10 @@ class Parser(object):
                     ('update_mode="{0}" in ' +
                      '<parameter name="{1}"> does not exist')
                     .format(parameter_update_mode, name))
-            export = Parser._get_attr(
-                param, "export", "false").lower() == "true"
+            export = Parser._get_attr(param, "export", "false").lower()
+            if export not in ["true", "false"]:
+                raise ValueError(f'Supported values for <parameter export> of parameter "{name}": true, false')
+            export = export == "true"
 
             duplicate = Parser._get_attr(param, "duplicate", "none")
             if duplicate not in ["replace", "concat", "error", "none"]:
@@ -2206,8 +2231,10 @@ class Parser(object):
                     pattern_mode, name))
             content_type = Parser._get_attr(pattern, "type", "string")
             unit = Parser._get_attr(pattern, "unit", "")
-            dotall = Parser._get_attr(
-                pattern, "dotall", "false").lower() == "true"
+            dotall = Parser._get_attr(pattern, "dotall", "false").lower()
+            if dotall not in ["true", "false"]:
+                raise ValueError(f'Supported values for <pattern dotall> of pattern "{name}": true, false')
+            dotall = dotall == "true"
             default = Parser._get_attr(pattern, "default")
             if pattern.text is None:
                 value = ""
@@ -2306,9 +2333,10 @@ class Parser(object):
                 alt_name = Parser._get_attr(etree_file, "name")
                 # Check if the filepath is relatively seen to working dir or the
                 # position of the xml-input-file
-                is_internal_ref = \
-                    Parser._get_attr(etree_file, "rel_path_ref",
-                                     "external") == "internal"
+                is_internal_ref = Parser._get_attr(etree_file, "rel_path_ref", "external").lower()
+                if is_internal_ref not in ["internal", "external"]:
+                    raise ValueError("Supported values for <copy/link rel_path_ref>: external, internal")
+                is_internal_ref = is_internal_ref == "internal"
                 if etree_file.text is None:
                     raise ValueError("Empty filelist in <{0}> found."
                                      .format(etree_file.tag))

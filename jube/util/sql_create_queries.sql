@@ -371,7 +371,7 @@ CREATE TABLE IF NOT EXISTS ResultTableColumn
     column_name TEXT NOT NULL,
     title TEXT,
     format TEXT,
-    colw TEXT,
+    colw INTEGER,
     table_name TEXT NOT NULL,
     FOREIGN KEY (table_name) REFERENCES ResultTable(table_name) ON DELETE CASCADE
 );
