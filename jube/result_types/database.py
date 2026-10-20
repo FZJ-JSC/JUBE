@@ -96,11 +96,6 @@ class Database(KeyValuesResult):
                 self._primekeys = list(
                     set(self._primekeys + [k.resulting_name for k in self._keys if k.primekey]))
 
-                if len(self._primekeys) > 0:
-                    LOGGER.warning("The `primekeys` attribute of the `<database>`-tag is deprecated. "
-                                   "Instead, use the new `primekey` attribute of the `<key>`-tag. "
-                                   '(<key primekey="true"|"false">..</key>)')
-
                 # create new table with a name of stored in variable self.name if it does not exists
                 db.create_database_table(
                     self.name, key_dtypes, self._primekeys)
@@ -158,6 +153,8 @@ class Database(KeyValuesResult):
 
     def __init__(self, name, res_filter=None, primekeys=None, db_file=None):
         KeyValuesResult.__init__(self, name, None, res_filter)
+        if primekeys is None:
+            primekeys = list()
         self._primekeys = primekeys
         self._db_file = db_file
 

@@ -1555,18 +1555,15 @@ class Parser(object):
         databases = db.select("ResultDatabase", None, {"result_id": result_id})
         for database in databases:
             name, res_filter, file, result_id = database
-            primekeys = db.select("ResultDatabaseKey", ["databasekey_name", "title"],
-                                  {"database_name": name, "is_primary": 1})
-            primekeys = [title if title is not None else key
-                         for (key, title) in primekeys]
             result = jube.result_types.database.Database(
-                name, res_filter, primekeys, file)
+                name, res_filter, primekeys=None, db_file=file)
             result.result_dir = result_dir
             keys = db.select("ResultDatabaseKey", None,
                              {"database_name": name})
             for key in keys:
                 iid, key_name, title, data_format, is_primary, name = key
-                result.add_key(key_name, data_format, title)
+                is_primary = bool(is_primary)
+                result.add_key(key_name, data_format, title, is_primary)
             return result
         # Extract syslog results
         syslogs = db.select("ResultSyslog", None, {"result_id": result_id})
@@ -1711,6 +1708,14 @@ class Parser(object):
             "'", "").split(jube.conf.DEFAULT_SEPARATOR)
         primekeys = [primekey.strip() for primekey in primekeys]
         primekeys = [primekey for primekey in primekeys if len(primekey) > 0]
+
+        if len(primekeys) > 0:
+            LOGGER.warning(
+                "The `primekeys` attribute of the `<database>`-tag is deprecated. "
+                "Instead, use the new `primekey` attribute of the `<key>`-tag. "
+                '(<key primekey="true"|"false">..</key>)'
+            )
+
         db_file = Parser._get_attr(etree_database, "file")
         database = jube.result_types.database.Database(
             name, res_filter, primekeys, db_file)
