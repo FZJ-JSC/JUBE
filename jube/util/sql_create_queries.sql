@@ -384,7 +384,7 @@ CREATE TABLE IF NOT EXISTS ResultSyslog
     format TEXT,
     filter TEXT,
     host TEXT,
-    port INTEGER DEFAULT 541 NOT NULL,
+    port INTEGER DEFAULT 514 NOT NULL,
     sort TEXT,
     result_id INTEGER NOT NULL,
     FOREIGN KEY (result_id) REFERENCES Result(result_id) ON DELETE CASCADE

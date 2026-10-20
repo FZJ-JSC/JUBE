@@ -99,9 +99,10 @@ class SysloggedResult(KeyValuesResult):
                           "not both at the same time.")
         if (syslog_host is not None) and (syslog_port is None):
             self._syslog_port = 514
+        else:
+            self._syslog_port = syslog_port
         self._syslog_address = syslog_address
         self._syslog_host = syslog_host
-        self._syslog_port = syslog_port
         if syslog_fmt_string is None:
             self._syslog_fmt_string = jube.conf.SYSLOG_FMT_STRING
         else:

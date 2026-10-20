@@ -1817,6 +1817,8 @@ class Parser(object):
                 os.path.expandvars(os.path.expanduser(syslog_address))
         syslog_host = Parser._get_attr(etree_syslog, "host")
         syslog_port = Parser._get_attr(etree_syslog, "port")
+        if syslog_port is not None:
+            syslog_port = int(syslog_port)
         syslog_fmt_string = Parser._get_attr(etree_syslog, "format")
         sort_names = Parser._get_attr(etree_syslog, "sort", "").split(
             jube.conf.DEFAULT_SEPARATOR)
