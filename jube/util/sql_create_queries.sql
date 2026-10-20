@@ -280,7 +280,7 @@ CREATE TABLE IF NOT EXISTS Pattern
     pattern_default TEXT,
     value TEXT NOT NULL,
     patternset_name TEXT NOT NULL,
-    PRIMARY KEY (pattern_name, patternset_name)
+    PRIMARY KEY (pattern_name, patternset_name),
     FOREIGN KEY (patternset_name) REFERENCES Patternset(patternset_name) ON DELETE CASCADE
 );
 
