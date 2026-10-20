@@ -807,7 +807,6 @@ def _manipulate_comment(benchmark_folder, args):
     benchmark.update_benchmark_comment_in_database()
 
 
-@staticmethod
 def _configuration_exists(benchmark_folder):
     """Search for configuration file and returns found file"""
     # DEPRECATED (BEGIN): Future versions will no longer support XML files
@@ -824,7 +823,6 @@ def _configuration_exists(benchmark_folder):
     return False
 
 
-@staticmethod
 def _workpackage_exists(benchmark_folder):
     """Search for configuration file and returns found file"""
     # DEPRECATED (BEGIN): Future versions will no longer support XML files
