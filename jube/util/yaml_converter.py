@@ -300,7 +300,7 @@ class YAML_Converter(object):
     def is_parseable_yaml_file(filename):
         try:
             with open(filename, "r") as file_handle:
-                if type(yaml.load(file_handle.read())) is str:
+                if type(yaml.load(file_handle.read(), Loader=yaml.Loader)) is str:
                     return False
                 else:
                     return True
