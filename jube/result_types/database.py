@@ -54,6 +54,9 @@ class Database(KeyValuesResult):
             # All keys: print([key.name for key in self._keys])
             # col_names = [key.name for key in self._keys]
             # All data: print(self.data)
+            if len(self.keys) == 0:
+                LOGGER.debug(f'Missing key_tag in the database "{self.name}"')
+                return
             keys = [k.resulting_name for k in self.keys]
 
             # check if all primekeys are in keys
