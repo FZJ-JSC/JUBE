@@ -173,7 +173,7 @@ class MainPage(Page):
             self._label_comment.config(
                 text="comment: "+f"{self._benchmark._comment!r}")
         self._label_comment.pack(anchor="w")
-        if len(self._benchmark._tags) != 0:
+        if len(self._benchmark._tag_docu) != 0:
             self._label_tag_docu.pack(anchor="w")
             for tag, desc in self._benchmark._tag_docu.items():
                 self._tree_tag_docu.insert(

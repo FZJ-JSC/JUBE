@@ -678,24 +678,24 @@ class ResultTab(Tab):
                                            (1 if result.host is not None else 0) +
                                            (1 if result.port is not None else 0) +
                                            (1 if len(result.sort) != 0 else 0) +
-                                           (1 if result.syslog_string is not None else 0) +
+                                           (1 if result.sys_format is not None else 0) +
                                            (1 if result.res_filter is not None else 0))
                 if result.address is not None:
                     tree_result.insert(
-                        "", "end", text="address: " + result.address)
+                        "", "end", text="address: " + f"{result.address!r}")
                 if result.host is not None:
-                    tree_result.insert("", "end", text="host: " + result.host)
+                    tree_result.insert("", "end", text="host: " + f"{result.host!r}")
                 if result.port is not None:
-                    tree_result.insert("", "end", text="port: " + result.port)
+                    tree_result.insert("", "end", text="port: " + f"{result.port!r}")
                 if len(result.sort) != 0:
                     tree_result.insert("", "end", text="sort: " +
                                        ", ".join(f"{sort!r}" for sort in result.sort))
-                if result.syslog_string is not None:
+                if result.sys_format is not None:
                     tree_result.insert(
-                        "", "end", text="format: " + result.syslog_string)
+                        "", "end", text="format: " + f"{result.sys_format!r}")
                 if result.res_filter is not None:
                     tree_result.insert(
-                        "", "end", text="filter: " + result.res_filter)
+                        "", "end", text="filter: " + f"{result.res_filter!r}")
                 columns = ["key",
                            "format",
                            "title"]
@@ -730,6 +730,7 @@ class ResultTab(Tab):
                 columns = ["key",
                            "format",
                            "title",
+                           "unit",
                            "primekey"]
                 table = SortableTreeview(self._content,
                                          columns,
@@ -739,6 +740,7 @@ class ResultTab(Tab):
                                          style="Custom.Treeview")
                 for key in result.keys:
                     table.insert("", "end", values=[key.name,
+                                                    key.format,
                                                     key.title,
                                                     key.unit,
                                                     key.primekey])
