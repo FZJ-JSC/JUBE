@@ -69,10 +69,18 @@ class Figure(GenericResult):
                 # plot function calls are created dynamically because certain
                 # arguments are not mandatory and would cause an error
                 label = label if label is not None else data.label
-                x_data = sorted(
-                    table_data[data.x]) if data.sort else table_data[data.x]
+
+                if data.sort and len(table_data[data.x]) > 0:
+                    sorted_pairs = sorted(zip(table_data[data.x], table_data[data.y]),
+                                          key=lambda pair: pair[0])
+                    x_data = [p[0] for p in sorted_pairs]
+                    y_data = [p[1] for p in sorted_pairs]
+                else:
+                    x_data = table_data[data.x]
+                    y_data = table_data[data.y]
+
                 if data.type == "line":
-                    func_args = "x_data, table_data[data.y], label=label"
+                    func_args = "x_data, y_data, label=label"
                     for attr in ["color", "marker", "linestyle"]:
                         attr_val = getattr(data, attr)
                         if attr_val:
@@ -80,12 +88,11 @@ class Figure(GenericResult):
                     eval(f"ax.plot({func_args})")
                 elif data.type in ["bar", "stem"]:
                     plot_func = getattr(ax, data.type)
-                    plot_func(x_data, table_data[data.y],
-                              label=label)
+                    plot_func(x_data, y_data, label=label)
                 else:
                     # dynamically create plot function call (e.g. ax.scatter())
                     plot_func = getattr(ax, data.type)
-                    func_args = "x_data, table_data[data.y], label=label"
+                    func_args = "x_data, y_data, label=label"
                     for attr in ["color", "marker", "linestyle"]:
                         attr_val = getattr(data, attr)
                         if attr_val:
