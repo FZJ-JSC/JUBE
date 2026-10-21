@@ -1617,7 +1617,7 @@ class Parser(object):
                 name, address, host, port, sys_format, sort_names, res_filter)
             keys = db.select("ResultSyslogKey", None, {"syslog_name": name})
             for key in keys:
-                iid, key_name, data_format, title, syslog_name = key
+                iid, key_name, title, data_format, syslog_name = key
                 result.add_key(key_name, data_format, title)
             return result
         # Extract figure results
@@ -1627,6 +1627,7 @@ class Parser(object):
             showfig = bool(showfig)
             result = jube.result_types.figure.Figure(
                 name, showfig, savefig, title, filter, nrows, ncols)
+            result.result_dir = result_dir
 
             plots = db.select("ResultFigurePlot", None, {"figure_name": name})
             for plot in plots:
@@ -1808,7 +1809,7 @@ class Parser(object):
         except ValueError:
             raise ValueError(f'Supported values for <figure ncols> of figure "{name}": integer values')
         if ncols < 0:
-            nrows = 0
+            ncols = 0
 
         figure = jube.result_types.figure.Figure(
             name, showfig, savefig, title, res_filter, nrows, ncols)
@@ -1954,27 +1955,6 @@ class Parser(object):
             if element is not None:
                 elements.append(element)
 
-        test_duplicate = None
-        duplicate_attr = Parser._get_attr(elements[0], "duplicate")
-        if duplicate == "###initiated_with_without_duplicate_mentioning###":
-            if duplicate_attr is not None:
-                duplicate = duplicate_attr
-            else:
-                duplicate = "replace"
-        if duplicate != "###initiated_with_without_duplicate_mentioning###" and duplicate is not None:
-            if set_type == "parameterset":
-                if duplicate_attr is None:
-                    test_duplicate = duplicate
-                else:
-                    test_duplicate = duplicate_attr
-            if duplicate is not None:
-                if test_duplicate != duplicate:
-                    raise ValueError(
-                        "The {0} {1} is mentioned at least twice with different duplicate options.".format(set_type, name))
-        if duplicate == "###initiated_with_without_duplicate_mentioning###":
-            raise Exception("Unknown error in extracting an extern set." +
-                            "This should not happen. Please contact the JUBE developers.")
-
         if elements is not None:
             if len(elements) > 1:
                 raise ValueError('"{0}" found multiple times in "{1}"'
@@ -1982,6 +1962,28 @@ class Parser(object):
             elif len(elements) == 0:
                 raise ValueError('"{0}" not found in "{1}"'
                                  .format(search_name, file_path))
+
+            test_duplicate = None
+            duplicate_attr = Parser._get_attr(elements[0], "duplicate")
+            if duplicate == "###initiated_with_without_duplicate_mentioning###":
+                if duplicate_attr is not None:
+                    duplicate = duplicate_attr
+                else:
+                    duplicate = "replace"
+            if duplicate != "###initiated_with_without_duplicate_mentioning###" and duplicate is not None:
+                if set_type == "parameterset":
+                    if duplicate_attr is None:
+                        test_duplicate = duplicate
+                    else:
+                        test_duplicate = duplicate_attr
+                if duplicate is not None:
+                    if test_duplicate != duplicate:
+                        raise ValueError(
+                            "The {0} {1} is mentioned at least twice with different duplicate options.".format(set_type, name))
+            if duplicate == "###initiated_with_without_duplicate_mentioning###":
+                raise Exception("Unknown error in extracting an extern set." +
+                                "This should not happen. Please contact the JUBE developers.")
+
             init_with = Parser._get_attr(elements[0], "init_with")
 
             # recursive external file open
@@ -2017,17 +2019,17 @@ class Parser(object):
             elif set_type == "fileset":
                 if result_set is None:
                     result_set = jube.fileset.Fileset(name)
-                    files = self._extract_files(elements[0])
-                    for file_obj in files:
-                        if type(file_obj) is not jube.fileset.Prepare:
+                files = self._extract_files(elements[0])
+                for file_obj in files:
+                    if type(file_obj) is not jube.fileset.Prepare:
+                        file_obj.file_path_ref = \
+                            os.path.join(os.path.dirname(file_path),
+                                         file_obj.file_path_ref)
+                        if not os.path.isabs(file_obj.file_path_ref):
                             file_obj.file_path_ref = \
-                                os.path.join(os.path.dirname(file_path),
-                                             file_obj.file_path_ref)
-                            if not os.path.isabs(file_obj.file_path_ref):
-                                file_obj.file_path_ref = \
-                                    os.path.relpath(file_obj.file_path_ref,
-                                                    self.file_path_ref)
-                    result_set += files
+                                os.path.relpath(file_obj.file_path_ref,
+                                                self.file_path_ref)
+                result_set += files
             elif set_type == "patternset":
                 if result_set is None:
                     result_set = jube.pattern.Patternset(name)
@@ -2301,6 +2303,7 @@ class Parser(object):
             elif file_type == "Link":
                 file_obj = jube.fileset.Link(path, name, is_internal_ref,
                                              active, source_dir, target_dir)
+            file_obj.file_path_ref = file_path_ref
             filelist.append(file_obj)
         # Extract Prepares
         prepares = db.select("Prepare", None, {"fileset_name": fileset_name})
@@ -2399,6 +2402,7 @@ class Parser(object):
                         file_obj.file_path_ref = \
                             os.path.expandvars(os.path.expanduser(
                                 file_path_ref))
+                        
                     filelist.append(file_obj)
             elif etree_file.tag == "prepare":
                 cmd = etree_file.text
@@ -2432,7 +2436,7 @@ class Parser(object):
         """Extract substitutes from database"""
         files = list()
         sub_dict = dict()
-        file_rows = db.select("SubstituteFile", None, {
+        file_rows = db.select("Substitutefile", None, {
                               "substituteset_name": substituteset_name})
         for file in file_rows:
             iid, in_file, out_file, out_mode, substituteset_name = file
@@ -2505,9 +2509,11 @@ class Parser(object):
                         'Empty "source" attribute in <sub> found.')
                 dest = Parser._get_attr(sub, "dest")
                 if dest is None:
-                    dest = sub.text.strip()
+                    dest = sub.text
                     if dest is None:
                         dest = ""
+                    else:
+                        dest = dest.strip()
                 sub_type = Parser._get_attr(sub, "mode", "text")
                 subs[source] = jube.substitute.Sub(source, sub_type, dest)
         return (files, subs)
