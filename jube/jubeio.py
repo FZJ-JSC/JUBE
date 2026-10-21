@@ -126,6 +126,11 @@ class Parser(object):
 
         benchmark_id, name, comment, outpath, version, file_path_ref = \
             db.select("Benchmark")[0]
+
+        # Check input file version
+        if not self._check_input_file_version(version):
+            return None
+        
         tags = db.select("Tag", ["value"], {"benchmark_id": benchmark_id})
         tags = set(tag for tag, in tags)
         tag_docu = db.select("TagDocu", ["tag", "description"], {
@@ -152,7 +157,7 @@ class Parser(object):
                                              filesets, patternsets, steps,
                                              analyser, results, results_order,
                                              comment, tags, docu_dict,
-                                             file_path_ref)
+                                             file_path_ref, version)
         benchmark.id = benchmark_id
         return benchmark
 
@@ -185,27 +190,8 @@ class Parser(object):
 
         # Check input file version
         version = Parser._get_attr(tree.getroot(), "version")
-        if (version is not None) and (not self._force):
-            if StrictVersion(version) > StrictVersion(jube.conf.JUBE_VERSION):
-                if self._strict:
-                    error_str = ('Benchmark file "{0}" was created using ' +
-                                 "a newer version of JUBE ({1}).\nCurrent " +
-                                 "JUBE version ({2}) might not be compatible" +
-                                 ". Due to strict mode, further execution " +
-                                 "was stopped.").format(
-                                     self._filename, version,
-                                     jube.conf.JUBE_VERSION)
-                    raise ValueError(error_str)
-                else:
-                    info_str = ('Benchmark file "{0}" was created using a ' +
-                                "newer version of JUBE ({1}).\nCurrent JUBE " +
-                                "version ({2}) might not be compatible." +
-                                "\nContinue? (y/n):").format(
-                                    self._filename, version,
-                                    jube.conf.JUBE_VERSION)
-                    inp = input(info_str)
-                    if not inp.startswith("y"):
-                        return None, list(), list()
+        if not self._check_input_file_version(version):
+            return None, list(), list()
 
         # DEPRECATED: check_tags no longer allowed at global level, only in tags
         valid_tags = ["selection", "include-path", "parameterset", "benchmark", "tags",
@@ -325,6 +311,30 @@ class Parser(object):
                                                global_patternsets, version)
             benchmarks[benchmark.name] = benchmark
         return benchmarks, list(only_bench), list(not_bench)
+
+    def _check_input_file_version(self, version):
+        if (version is not None) and (not self._force):
+            if StrictVersion(version) > StrictVersion(jube.conf.JUBE_VERSION):
+                if self._strict:
+                    error_str = ('Benchmark file "{0}" was created using ' +
+                                 "a newer version of JUBE ({1}).\nCurrent " +
+                                 "JUBE version ({2}) might not be compatible" +
+                                 ". Due to strict mode, further execution " +
+                                 "was stopped.").format(
+                                     self._filename, version,
+                                     jube.conf.JUBE_VERSION)
+                    raise ValueError(error_str)
+                else:
+                    info_str = ('Benchmark file "{0}" was created using a ' +
+                                "newer version of JUBE ({1}).\nCurrent JUBE " +
+                                "version ({2}) might not be compatible." +
+                                "\nContinue? (y/n):").format(
+                                    self._filename, version,
+                                    jube.conf.JUBE_VERSION)
+                    inp = input(info_str)
+                    if not inp.startswith("y"):
+                        return False
+        return True
 
     @staticmethod
     def _check_valid_tags(element, tags):
