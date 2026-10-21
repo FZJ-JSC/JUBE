@@ -861,17 +861,18 @@ class Benchmark(object):
         """Update benchmark configuration in database"""
         self.db.connect()
         # Update patternsets in database
+        self.db.delete("Patternset", {"benchmark_id": self._id})
         for patternset in self._patternsets.values():
-            patternset.add_information_to_database(
-                self.db, self._id, update=True)
+            patternset.add_information_to_database(self.db, self._id)
         # Update analyser in database
+        self.db.delete("Analyser", {"benchmark_id": self._id})
         for analyser in self._analyser.values():
-            analyser.add_information_to_database(
-                self.db, self._id, update=True)
+            analyser.add_information_to_database(self.db, self._id)
         # Update results in database
+        self.db.delete("Result", {"benchmark_id": self._id})
         for result_name in self._results_order:
             result = self._results[result_name]
-            result.add_information_to_database(self.db, self._id, update=True)
+            result.add_information_to_database(self.db, self._id)
         self.db.disconnect()
 
     def update_benchmark_comment_in_database(self):

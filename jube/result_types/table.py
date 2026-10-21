@@ -188,12 +188,11 @@ class Table(KeyValuesResult):
                                style if style is not None else self._style,
                                self._separator, self._transpose)
 
-    def add_information_to_database(self, db, benchmark_id, update=False):
+    def add_information_to_database(self, db, benchmark_id):
         """Store table information in database"""
         try:
             db.start_transaction()
-            result_id = Result.add_information_to_database(
-                self, db, benchmark_id, update)
+            result_id = Result.add_information_to_database(self, db, benchmark_id)
             table_data = {
                 "table_name": self._name,
                 "result_id": result_id

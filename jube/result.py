@@ -241,11 +241,8 @@ class Result(object):
                     units[parameter.name] = parameter.unit
         return units
 
-    def add_information_to_database(self, db, benchmark_id, update=False):
+    def add_information_to_database(self, db, benchmark_id):
         """Store result information in database"""
-        # Delete the previous results if an update is required
-        if update:
-            db.delete("Result", {"benchmark_id": benchmark_id})
         result_data = {
             "benchmark_id": benchmark_id
         }

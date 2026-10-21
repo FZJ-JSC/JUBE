@@ -439,12 +439,11 @@ class Figure(GenericResult):
         return Figure.FigureData(result_data, self._plots, self._savefig,
                                  self._title, self._showfig, self._nrows, self._ncols)
 
-    def add_information_to_database(self, db, benchmark_id, update=False):
+    def add_information_to_database(self, db, benchmark_id):
         """Store figure information in database"""
         try:
             db.start_transaction()
-            result_id = Result.add_information_to_database(
-                self, db, benchmark_id, update)
+            result_id = Result.add_information_to_database(self, db, benchmark_id)
             figure_data = {
                 "figure_name": self._name,
                 "result_id": result_id
