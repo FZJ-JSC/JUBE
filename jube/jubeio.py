@@ -44,6 +44,7 @@ import hashlib
 import jube.log
 from jube.util.version import StrictVersion
 import ast
+import time
 
 LOGGER = jube.log.get_logger(__name__)
 
@@ -909,11 +910,29 @@ class Parser(object):
                 if workpackage.status != "done":
                     workpackage.status = "done"
                 done_file_exist = True
+                with open(done_file, "r") as done_file_f:
+                    done_time_str = done_file_f.read().strip()
+                try:
+                    # Nur zur Prüfung des Formats; das Ergebnis wird verworfen
+                    time.strptime(done_time_str, "%Y-%m-%d %H:%M:%S")
+                    workpackage.done_time = done_time_str
+                except ValueError:
+                    workpackage.done_time = time.strftime("%Y-%m-%d %H:%M:%S",
+                                                          time.localtime(os.path.getmtime(done_file)))
                 os.remove(done_file)
             if jube.conf.DEBUG_MODE and os.path.exists(done_file + "_DEBUG"):
                 if workpackage.status != "done_debug":
                     workpackage.status = "done_debug"
                 done_file_exist = True
+                with open(done_file + "_DEBUG", "r") as done_file_f:
+                    done_time_str = done_file_f.read().strip()
+                try:
+                    # Nur zur Prüfung des Formats; das Ergebnis wird verworfen
+                    time.strptime(done_time_str, "%Y-%m-%d %H:%M:%S")
+                    workpackage.done_time = done_time_str
+                except ValueError:
+                    workpackage.done_time = time.strftime("%Y-%m-%d %H:%M:%S",
+                                                          time.localtime(os.path.getmtime(done_file)))
                 os.remove(done_file + "_DEBUG")
             # Check if error file exist (status = error)
             error_file = os.path.join(workpackage.workpackage_dir,

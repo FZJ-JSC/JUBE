@@ -278,8 +278,13 @@ class Workpackage(object):
 
     @property
     def done_time(self):
-        """Get status done time"""
+        """Get workpackage done time"""
         return self._done_time
+
+    @done_time.setter
+    def done_time(self, time):
+        """Set Workpackage done time"""
+        self._done_time = time
 
     def operation_status(self, operation_number):
         """Get operation status"""
