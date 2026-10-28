@@ -746,7 +746,7 @@ def _update_analyse_and_result(args, benchmark):
         else:
             include_paths = None
         parser = jube.jubeio.Parser(args.update, tags, include_paths,
-                                    args.force, args.strict)
+                                    force = args.force, strict = args.strict)
         benchmarks = parser.benchmarks_from_xml()[0]
 
         # Update benchmark
@@ -1192,7 +1192,7 @@ def _get_args_parser():
     # calculate max number of keyword columns
     max_columns = jube.conf.DEFAULT_WIDTH // max_word_length
     # fill keyword list to match number of columns
-    help_keys += [""] * (len(help_keys) % max_columns)
+    help_keys += [""] * ((max_columns - (len(help_keys) % max_columns)) % max_columns)
     help_keys = list(zip(*[iter(help_keys)] * max_columns))
     # create overview
     help_overview = jube.util.output.text_table(help_keys, separator="   ",
