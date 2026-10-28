@@ -246,7 +246,8 @@ CREATE TABLE IF NOT EXISTS SelectedParameter
 -- Table Environment
 CREATE TABLE IF NOT EXISTS Environment
 (
-    environment_name TEXT NOT NULL PRIMARY KEY,
+    environment_id INTEGER NOT NULL PRIMARY KEY,
+    environment_name TEXT NOT NULL,
     value TEXT,
     env INTEGER NOT NULL
 );
@@ -254,10 +255,10 @@ CREATE TABLE IF NOT EXISTS Environment
 -- Table WorkpackageEnvironment
 CREATE TABLE IF NOT EXISTS WorkpackageEnvironment
 (
-    environment_name TEXT NOT NULL,
+    environment_id INTEGER NOT NULL,
     workpackage_id INTEGER NOT NULL,
-    PRIMARY KEY (environment_name, workpackage_id),
-    FOREIGN KEY (environment_name) REFERENCES Environment(environment_name) ON DELETE CASCADE,
+    PRIMARY KEY (environment_id, workpackage_id),
+    FOREIGN KEY (environment_id) REFERENCES Environment(environment_id) ON DELETE CASCADE,
     FOREIGN KEY (workpackage_id) REFERENCES Workpackage(workpackage_id) ON DELETE CASCADE
 );
 

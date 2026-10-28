@@ -134,9 +134,13 @@ class Workpackage(object):
                     "value": repr(value),
                     "env": 1
                 }
-                db.insert("Environment", env_data, addition="REPLACE")
+                rows = db.select("Environment", ["environment_id"], env_data)
+                if rows:
+                    env_id = rows[0][0]
+                else:
+                    env_id = db.insert("Environment", env_data)
                 db.insert("WorkpackageEnvironment", {"workpackage_id": self._id,
-                          "environment_name": env_name}, addition="REPLACE")
+                          "environment_id": env_id})
         for env_name in os.environ:
             if (env_name not in ["PWD", "OLDPWD", "_"]) and \
                (env_name not in self._env):
@@ -144,9 +148,13 @@ class Workpackage(object):
                     "environment_name": env_name,
                     "env": 0
                 }
-                db.insert("Environment", env_data, addition="REPLACE")
+                rows = db.select("Environment", ["environment_id"], env_data)
+                if rows:
+                    env_id = rows[0][0]
+                else:
+                    env_id = db.insert("Environment", env_data)
                 db.insert("WorkpackageEnvironment", {"workpackage_id": self._id,
-                          "environment_name": env_name}, addition="REPLACE")
+                          "environment_id": env_id})
 
     def __repr__(self):
         return (("Workpackage(Id:{0:2d}; Step:{1}; ParentIDs:{2}; " +

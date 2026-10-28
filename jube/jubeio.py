@@ -770,12 +770,16 @@ class Parser(object):
         """Extract workpackage env-information from database"""
         set_env = dict()
         unset_env = list()
-        env_names = db.select("WorkpackageEnvironment", ["environment_name"], {
-                              "workpackage_id": workpackage_id})
-        env_names = [name for name, in env_names]
-        for env_name in env_names:
-            env_name, value, env = db.select(
-                "Environment", None, {"environment_name": env_name})[0]
+        env_ids = db.select(
+            "WorkpackageEnvironment",
+            ["environment_id"],
+            {"workpackage_id": workpackage_id},
+        )
+        env_ids = [env_id for (env_id,) in env_ids]
+        for env_id in env_ids:
+            _, env_name, value, env = db.select(
+                "Environment", None, {"environment_id": env_id}
+            )[0]
             if env:
                 if value is not None:
                     set_env[env_name] = value
