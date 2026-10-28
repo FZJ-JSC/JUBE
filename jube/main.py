@@ -115,32 +115,19 @@ def output(args):
     found_workpackages = search_for_workpackage(args, True)
 
     for wp in found_workpackages:
-        # create parameter dictionary
-        param_dict = dict()
-        # all parameter from the benchmark
-        for param_set in wp.benchmark.parametersets.values():
-            for param in param_set.all_parameters:
-                param_dict[param.name] = param.value
-        # all jube parameter from the workpackage
-        for param in wp.get_jube_parameterset():
-            param_dict[param.name] = param.value
-        # all jube parameter from the benchmark
-        for param in wp.benchmark.get_jube_parameterset():
-            param_dict[param.name] = param.value
-
         # create work directory
         if wp.step.alt_work_dir is None:
             work_dir = [os.getcwd(), wp.work_dir]
         else:
             dir_cache = jube.util.util.substitution(wp.step.alt_work_dir,
-                                                    param_dict)
+                                                    wp.parameter_dict)
             dir_cache = os.path.expandvars(os.path.expanduser(dir_cache))
             work_dir = [os.getcwd(), dir_cache]
 
         for operation in wp.step.operations:
             if operation.stdout_filename is not None:
                 stdout_filename = jube.util.util.substitution(
-                    operation.stdout_filename, param_dict)
+                    operation.stdout_filename, wp.parameter_dict)
                 stdout_filename = \
                     os.path.expandvars(os.path.expanduser(stdout_filename))
             else:
@@ -152,7 +139,7 @@ def output(args):
 
             if operation.stderr_filename is not None:
                 stderr_filename = jube.util.util.substitution(
-                    operation.stderr_filename, param_dict)
+                    operation.stderr_filename, wp.parameter_dict)
                 stderr_filename = \
                     os.path.expandvars(os.path.expanduser(stderr_filename))
             else:
@@ -177,9 +164,12 @@ def output(args):
     # show content of file, not only filename
     if args.display:
         for path in paths:
-            LOGGER.info(path + "\n")
-            file = open(path)
-            LOGGER.info(file.read() + "\n")
+            try:
+                with open(path) as file:
+                    LOGGER.info(path + "\n")
+                    LOGGER.info(file.read() + "\n")
+            except (FileNotFoundError, IsADirectoryError):
+                LOGGER.error(f"{path} is not a file/does not exist!")
     else:
         for path in paths:
             LOGGER.info(path + "\n")
