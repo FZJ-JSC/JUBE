@@ -291,9 +291,11 @@ def print_benchmark_info(benchmark):
                             done_time = time.localtime(
                                 os.path.getmtime(done_file))
                     # DEPRECATED (END): Future versions will no longer support XML files
-                    else:
+                    elif workpackage.done_time is not None:
                         done_time = time.strptime(
                             workpackage.done_time, "%Y-%m-%d %H:%M:%S")
+                    else:
+                        done_time = time.localtime(0)
                     last_finish = max(last_finish, done_time)
                 if workpackage.error:
                     cnt_error += 1
@@ -351,7 +353,7 @@ def print_benchmark_info(benchmark):
                 print("\n" + jube.util.output.text_table(table_info, use_header_line=True,
                                                          indent=3))
                 for column in result._keys:
-                    colw = column.colw if column.colw else ""
+                    colw = str(column.colw) if column.colw else ""
                     col_format = column.format if column.format else ""
                     title = column.title if column.title else ""
                     column_info.append((column.name, colw, col_format, title))
@@ -361,9 +363,10 @@ def print_benchmark_info(benchmark):
             elif result_type == "Database":
                 database_info = [("name", "primekeys", "file", "filter")]
                 key_info = [("key", "title")]
+                file = result.file if result.file else ""
                 res_filter = result.res_filter if result.res_filter else ""
                 database_info.append((result.name, ", ".join(
-                    result.primekeys), result.file, res_filter))
+                    result.primekeys), file, res_filter))
 
                 print("   Database Info:")
                 print("\n" + jube.util.output.text_table(database_info, use_header_line=True,
@@ -380,7 +383,7 @@ def print_benchmark_info(benchmark):
                 key_info = [("key", "format", "title")]
                 address = result.address if result.address else ""
                 host = result.host if result.host else ""
-                port = result.port if result.port else ""
+                port = str(result.port) if result.port else ""
                 res_filter = result.res_filter if result.res_filter else ""
                 syslog_info.append((result.name, address, host, port, ", ".join(result.sort),
                                     result.sys_format, res_filter))

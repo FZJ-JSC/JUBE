@@ -186,7 +186,6 @@ class Database(KeyValuesResult):
             result_id = Result.add_information_to_database(self, db, benchmark_id)
             database_data = {
                 "database_name": self._name,
-                "file": str(self._db_file),
                 "result_id": result_id
             }
             if self._db_file is not None:
