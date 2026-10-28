@@ -105,14 +105,15 @@ def print_benchmark_info(benchmark):
     timestamps = jube.util.util.read_timestamps(
         os.path.join(benchmark.bench_dir, jube.conf.TIMESTAMPS_INFO))
 
+    configuration_file = jube.main._configuration_exists(benchmark.bench_dir)
+
     if "start" in timestamps:
         time_start = timestamps["start"]
     else:
         # Starttime is workpackage.xml creation time
         time_start = time.strftime(
             "%Y-%m-%d %H:%M:%S",
-            time.localtime(os.path.getctime(os.path.join(
-                benchmark.bench_dir, jube.conf.CONFIGURATION_FILENAME))))
+            time.localtime(os.path.getctime(configuration_file)))
     if "change" in timestamps:
         time_change = timestamps["change"]
     else:
