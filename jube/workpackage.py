@@ -363,8 +363,14 @@ class Workpackage(object):
 
     def _remove_operation_info_files(self):
         """Remove all operation info files"""
+        # DEPRECATED (Full function): Future versions will no longer support done-files for operations
         for operation_number in range(len(self._step.operations)):
-            self.operation_done(operation_number, False)
+            done_file = os.path.join(self.workpackage_dir,"wp_{0}_{1:02d}".format(
+                    jube.conf.WORKPACKAGE_DONE_FILENAME, operation_number))
+            if jube.conf.DEBUG_MODE:
+                done_file = done_file + "_DEBUG"
+            if os.path.exists(done_file):
+                os.remove(done_file)
 
     def remove(self, remove_config_from_benchmark=False):
         """Remove all data of this workpackage"""
@@ -372,6 +378,7 @@ class Workpackage(object):
             children.remove(remove_config_from_benchmark=True)
         shutil.rmtree(self.workpackage_dir, ignore_errors=True)
         self.status = "open"
+        self.done_time = None
 
         # Remove shared folder if all workpackages of the current step were
         # removed
@@ -387,6 +394,10 @@ class Workpackage(object):
 
         if remove_config_from_benchmark:
             self.benchmark.remove_workpackage(self)
+        else:
+            for operation_number in range(len(self._step.operations)):
+                self.operation_done(operation_number, False)
+            self.update_information_in_database()
 
     def add_parent(self, workpackage):
         """Add a parent Workpackage"""
@@ -984,7 +995,8 @@ class Workpackage(object):
                 if continue_op and continue_cycle:
                     # --- Prepare additional cycle if needed ---
                     self._cycle += 1
-                    self._remove_operation_info_files()
+                    for operation_number in range(len(self._step.operations)):
+                        self.operation_done(operation_number, False)
                 elif continue_op:
                     # --- Write information file to mark end of work ---
                     self.done = True
