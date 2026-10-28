@@ -170,13 +170,23 @@ def print_benchmark_info(benchmark):
             print("\n   Fileset name: " + fileset_name)
             file_info = [("type", "name", "path", "source_dir", "target_dir",
                           "rel_path_ref", "active")]
+            prepare_info = [("prepare", "stdout", "stderr", "active", "work_dir")]
             for file in fileset:
-                name = file._name if file._name else ""
-                rel_path_ref = "internal" if file._is_internal_ref else "external"
-                file_info.append((file.file_type, name, file.path, file.source_dir,
-                                  file.target_dir, rel_path_ref, str(file.active)))
+                if type(file) is not jube.fileset.Prepare:
+                    name = file._name if file._name else ""
+                    rel_path_ref = "internal" if file._is_internal_ref else "external"
+                    file_info.append((file.file_type, name, file.path, file.source_dir,
+                                      file.target_dir, rel_path_ref, str(file.active)))
+                else:
+                    stdout = file.stdout_filename if file.stdout_filename else ""
+                    stderr = file.stderr_filename if file.stderr_filename else ""
+                    work_dir = file.work_dir if file.work_dir else ""
+                    prepare_info.append((file.do, stdout, stderr, file.active_string, work_dir))
             print("   Files:")
             print("\n" + jube.util.output.text_table(file_info, use_header_line=True,
+                                                     indent=2))
+            print("   Prepare:")
+            print("\n" + jube.util.output.text_table(prepare_info, use_header_line=True,
                                                      indent=2))
 
     # Create pattern overview
