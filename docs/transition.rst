@@ -58,12 +58,12 @@ As the ``configuration.xml`` and ``workpackage.xml`` files are automatically con
 
 - List all tables in the database:
 
-.. code-block:: bash
+  .. code-block:: bash
 
     sqlite3 bench_run/000000/database.db '.tables'
 
 - Show the contents of a specific table, e.g. ``Parameterset``:
 
-.. code-block:: bash
+  .. code-block:: bash
 
     sqlite3 -header -table bench_run/000000/database.db 'SELECT * FROM Parameterset'
