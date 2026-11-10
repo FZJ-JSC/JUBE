@@ -56,40 +56,26 @@ Release: XXXX-XX-XX
 
 **What is the biggest change?**
 
-    Previously, JUBE wrote many small files to the file system during a benchmark run:
-    the ``configuration.xml`` and ``workpackage.xml``, one done file per workpackage and
-    a temporary done file per operation within a workpackage. The content of all these
-    files is now stored in a database (SQLite).
+    Previously, JUBE wrote many small files to the file system during a benchmark run. These included  the ``configuration.xml`` and ``workpackage.xml`` files, one done file per workpackage and a temporary done file per ``<do>``-operation within a workpackage. Now, the content of all these files is stored in a separate (SQLite) database for each benchmark run.
 
 **Advantages of the change**
 
-    Storing this data in a database eliminates the constant writing of many small
-    files and improves performance and storage requirements, especially for
-    benchmarks with many workpackages. On average, JUBE needs only about one third
-    of the previous disk space and runs about three times faster in serial
-    execution.
+    Storing this data in a database eliminates the constant writing of many small files and improves performance and storage requirements, especially for benchmarks with many workpackages. On average, JUBE now requires only about a third of the previous disk space and runs approximately three times faster in serial execution.
 
 **What does this mean for you?**
 
-Benchmarks created with older JUBE versions (<3.0.0)
+Benchmarks created with older JUBE versions (<= 2.7.1)
 
-    Benchmarks created with an older JUBE version (<3.0.0) are converted to the
-    database automatically. This conversion cannot be undone, and the XML files
-    (``configuration.xml`` and ``workpackage.xml``) are no longer available
-    afterwards. The conversion is triggered the first time you run a command such
-    as ``info``, ``continue``, ``analyse`` or ``result`` on the old benchmark.
-    Please note that this automatic conversion will be removed in one of the next
-    releases.
+    Benchmarks created with an older JUBE version (<= 2.7.1) are automatically converted to the new database scheme the first time you run any of the following commands on them: ``comment``, ``analyse``, ``result``, ``continue``, ``gui``, ``status``, ``remove``, ``output``, ``tag``  or ``info -i``. This conversion cannot be undone and the XML files (``configuration.xml`` and ``workpackage.xml``) as well as the done files will no longer be available afterwards.
 
-    If you need to keep the XML files, **do not** use the new version on that
-    benchmark. Instead, stay with the JUBE 2.7.1 release.
+    You therefore need to decide between the following two options:
+
+    1. Our recommendation: If you want to keep old benchmark runs fully unchanged for reproducibility and preserve the XML files, do not use the new version on those old benchmarks. Instead, continue to use an old JUBE version (<= 2.7.1) for all JUBE commands that you want to execute on those benchmarks. While a few commands in version 3.0.0 (e.g. ``info`` without ``-i`` or ``log``) do not trigger the conversion, we do not recommend running them on old benchmarks.
+    2. Alternative: Run one of the JUBE commands listed above with version 3.0.0 on an old benchmark to convert the data to the new database scheme. You should consider creating a backup before triggering the conversion.
 
 Inspecting configuration and workpackage data
 
-    As the ``configuration.xml`` and ``workpackage.xml`` files are automatically
-    converted to the database, you can no longer inspect those files. Instead, use
-    the JUBE commands, e.g. ``output``, ``info``, ``tag`` or the new command
-    ``gui``. If necessary, you can also inspect the database using SQLite commands:
+    As the ``configuration.xml`` and ``workpackage.xml`` files are automatically converted to the database, it will no longer be possible to inspect these files. Instead, use the JUBE commands, e.g. ``output``, ``info``, ``tag`` or the new command ``gui``. If necessary, you can also inspect the database using SQLite commands.
 
     - List all tables in the database:
 
