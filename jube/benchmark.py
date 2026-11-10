@@ -226,6 +226,7 @@ class Benchmark(object):
         xml_configuration = os.path.join(
             self.bench_dir, jube.conf.CONFIGURATION_FILENAME)
         if os.path.exists(xml_configuration):
+            LOGGER.warning("'configuration.xml' has been replaced by the database.")
             os.remove(xml_configuration)
 
     def delete_xml_workpackages(self):
@@ -234,6 +235,7 @@ class Benchmark(object):
         xml_workpackages = os.path.join(
             self.bench_dir, jube.conf.WORKPACKAGES_FILENAME)
         if os.path.exists(xml_workpackages):
+            LOGGER.warning("'workpackages.xml' has been replaced by the database.")
             os.remove(xml_workpackages)
 
     @property

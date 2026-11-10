@@ -382,6 +382,8 @@ def _load_existing_benchmark(args, benchmark_folder, restore_workpackages=True,
                                         strict=args.strict)
             benchmark = parser.load_benchmark_from_configuration(
                 db, benchmark_folder)
+            if benchmark is None:
+                return None
         except IOError as exception:
             LOGGER.warning(str(exception))
             return None
