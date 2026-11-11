@@ -83,7 +83,7 @@ class Parser(object):
         if self._filename.endswith("xml"):
 
             info_str = "The existing XML files used to store the configuration of the benchmark\n" \
-                       "('configuration.xml' and 'workpackages.xml') as well as existing done files\n" \
+                       "('configuration.xml' and 'workpackages.xml') as well as existing 'done' files\n" \
                        "will be replaced by a database, which is the new internal default storage\n" \
                        "format since JUBE version 3.0.0.\n\n" \
                        "If you continue, the conversion to the database scheme will be triggered for\n"\
@@ -906,11 +906,9 @@ class Parser(object):
             # Check if done file exist (status = done)
             done_file = os.path.join(workpackage.workpackage_dir,
                                      jube.conf.WORKPACKAGE_DONE_FILENAME)
-            done_file_exist = False
             if os.path.exists(done_file):
                 if workpackage.status != "done":
                     workpackage.status = "done"
-                done_file_exist = True
                 with open(done_file, "r") as done_file_f:
                     done_time_str = done_file_f.read().strip()
                 try:
@@ -921,10 +919,10 @@ class Parser(object):
                     workpackage.done_time = time.strftime("%Y-%m-%d %H:%M:%S",
                                                           time.localtime(os.path.getmtime(done_file)))
                 os.remove(done_file)
+                LOGGER.warning(f"'{done_file}' has been replaced by '{benchmark.db._name}'")
             if jube.conf.DEBUG_MODE and os.path.exists(done_file + "_DEBUG"):
                 if workpackage.status != "done_debug":
                     workpackage.status = "done_debug"
-                done_file_exist = True
                 with open(done_file + "_DEBUG", "r") as done_file_f:
                     done_time_str = done_file_f.read().strip()
                 try:
@@ -935,6 +933,7 @@ class Parser(object):
                     workpackage.done_time = time.strftime("%Y-%m-%d %H:%M:%S",
                                                           time.localtime(os.path.getmtime(done_file)))
                 os.remove(done_file + "_DEBUG")
+                LOGGER.warning(f"'{done_file + "_DEBUG"}' has been replaced by '{benchmark.db._name}'")
             # Check if error file exist (status = error)
             error_file = os.path.join(workpackage.workpackage_dir,
                                       jube.conf.WORKPACKAGE_ERROR_FILENAME)
@@ -945,9 +944,6 @@ class Parser(object):
             if os.path.exists(workpackage.workpackage_dir):
                 if workpackage.status == "open":
                     workpackage.status = "wait"
-            # If done file existed print out deprecated warning
-            if done_file_exist:
-                LOGGER.warning(f"The done file in workpackage {workpackage.id} has been replaced by the database.")
         # DEPRECATED (END): Future versions will not use done_files
 
         # Store workpackage data
