@@ -22,7 +22,6 @@ from __future__ import (print_function,
                         division)
 
 import multiprocessing as mp
-import xml.etree.ElementTree as ET
 import jube.util.util
 import jube.util.output
 import jube.conf
@@ -47,7 +46,8 @@ class Workpackage(object):
     id_counter = 0
 
     def __init__(self, benchmark, step, local_parameter_names, parameterset,
-                 workpackage_id=None, iteration=0, cycle=0):
+                 workpackage_id=None, iteration=0, cycle=0, status="open",
+                 done_time=None):
         # set id
         if workpackage_id is None:
             self._id = Workpackage.id_counter
@@ -65,45 +65,91 @@ class Workpackage(object):
         self._iteration_siblings = set()
         self._queued = False
         self._env = dict(os.environ)
+        self._nonenv = list()
         self._cycle = cycle
+        self._status = status
+        self._done_time = done_time
         self._workpackage_dir_caching_enabled = False
         self._workpackage_dir_cache = None
+        self._operation_status = {}
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        workpackage_etree = ET.Element("workpackage")
-        workpackage_etree.attrib["id"] = str(self._id)
-        step_etree = ET.SubElement(workpackage_etree, "step")
-        step_etree.attrib["iteration"] = str(self._iteration)
-        step_etree.attrib["cycle"] = str(self._cycle)
-        step_etree.text = self._step.name
-        if len(self._local_parameter_names) > 0:
-            workpackage_etree.append(
-                self.local_parameterset.etree_repr(use_current_selection=True))
-        if len(self._parents) > 0:
-            parents_etree = ET.SubElement(workpackage_etree, "parents")
-            parents_etree.text = ",".join(
-                [str(parent.id) for parent in self._parents])
-        if len(self._iteration_siblings) > 0:
-            sibling_etree = ET.SubElement(workpackage_etree,
-                                          "iteration_siblings")
-            sibling_etree.text = ",".join(
-                [str(sibling.id) for sibling in self._iteration_siblings])
-        environment_etree = ET.SubElement(workpackage_etree, "environment")
+
+    def update_information_in_database(self):
+        """Update worpackage information after run in database"""
+        db = self._benchmark.db
+        db.connect()
+        # Adding used sets that need to be substituted
+        self.step.add_used_sets_to_database(db, self._benchmark, self.parameter_dict)
+        self.add_information_to_database(db)
+        self._benchmark.deinitialize_db()
+
+    def add_information_to_database(self, db):
+        """Store workpackage information in database"""
+        try:
+            db.start_transaction()
+            workpackage_data = {
+                "iteration": self._iteration,
+                "cycle": self._cycle,
+                "step_name": self._step.name,
+                "status": self._status,
+                "workpackage_id": self._id
+            }
+            if self._done_time is not None:
+                workpackage_data["done_time"] = self._done_time
+            db.insert("Workpackage", workpackage_data, addition="REPLACE")
+            self.add_or_update_additional_information_to_database(db)
+            db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            db.rollback_transaction()
+            db.disconnect()
+            raise e
+
+    def add_or_update_additional_information_to_database(self, db):
+        """Add or update workpackage information that can be updated in the database"""
+        # Add used paraemeter to database
+        for parameter in self.local_parameterset.all_parameters:
+            parameter.add_selected_parameter_to_database(db, self._id)
+        # Add workpackage parents relationship to database
+        for parent in self._parents:
+            db.insert("WorkpackageParents", {"workpackage_id": self._id,
+                      "parent_workpackage_id": parent.id}, addition="REPLACE")
+        # Add workpackage iteration siblings relationship to database
+        for sibling in self._iteration_siblings:
+            # Only add relationship if sibling exists
+            if db.select("Workpackage", condition=f"workpackage_id='{sibling.id}'"):
+                db.insert("WorkpackageSibling", {"workpackage_id": self._id,
+                          "sibling_workpackage_id": sibling.id}, addition="REPLACE")
+
+        # Add operation status to database
+        for op_number, op in enumerate(self._step.operations):
+            db.insert("OperationStatus", {"workpackage_id": self._id,
+                                          "operation_id": op._database_id,
+                                          "status": self.operation_status(op_number)},
+                                           addition="REPLACE")
+
+        # Add environment variables to database
         for env_name, value in self._env.items():
             if (env_name not in ["PWD", "OLDPWD", "_"]) and \
-                    (env_name not in os.environ or
-                     os.environ[env_name] != value):
-                env_etree = ET.SubElement(environment_etree, "env")
-                env_etree.attrib["name"] = env_name
-                # use string repr to avoid special characters
-                env_etree.text = repr(value)
+               (env_name not in os.environ or os.environ[env_name] != value):
+                env_data = {
+                    "environment_name": env_name,
+                    "value": repr(value),
+                    "env": 1
+                }
+                db.insert("Environment", env_data, addition="REPLACE")
+                db.insert("WorkpackageEnvironment", {"workpackage_id": self._id,
+                          "environment_name": env_name}, addition="REPLACE")
         for env_name in os.environ:
             if (env_name not in ["PWD", "OLDPWD", "_"]) and \
-                    (env_name not in self._env):
-                env_etree = ET.SubElement(environment_etree, "nonenv")
-                env_etree.attrib["name"] = env_name
-        return workpackage_etree
+               (env_name not in self._env):
+                env_data = {
+                    "environment_name": env_name,
+                    "env": 0
+                }
+                db.insert("Environment", env_data, addition="REPLACE")
+                db.insert("WorkpackageEnvironment", {"workpackage_id": self._id,
+                          "environment_name": env_name}, addition="REPLACE")
 
     def __repr__(self):
         return (("Workpackage(Id:{0:2d}; Step:{1}; ParentIDs:{2}; " +
@@ -141,6 +187,16 @@ class Workpackage(object):
         self._env = set_env
 
     @property
+    def nonenv(self):
+        """Return system environment"""
+        return self._nonenv
+
+    @nonenv.setter
+    def nonenv(self, set_nonenv):
+        """Replace own environment by set_env"""
+        self._nonenv = set_nonenv
+
+    @property
     def cycle(self):
         """Return current loop cycle"""
         return self._cycle
@@ -169,45 +225,42 @@ class Workpackage(object):
     @property
     def done(self):
         """Workpackage done?"""
-        done_file = os.path.join(self.workpackage_dir,
-                                 jube.conf.WORKPACKAGE_DONE_FILENAME)
-        exist = os.path.exists(done_file)
+        done = self.status == "done"
         if jube.conf.DEBUG_MODE:
-            exist = exist or os.path.exists(done_file + "_DEBUG")
-        return exist
+            done = done or self.status == "done_debug"
+        return done
 
     @done.setter
     def done(self, set_done):
         """Set/reset Workpackage done"""
-        done_file = os.path.join(self.workpackage_dir,
-                                 jube.conf.WORKPACKAGE_DONE_FILENAME)
-        if jube.conf.DEBUG_MODE:
-            done_file = done_file + "_DEBUG"
         if set_done:
-            fout = open(done_file, "w")
-            fout.write(jube.util.util.now_str())
-            fout.close()
             self._remove_operation_info_files()
+            self._done_time = jube.util.util.now_str()
+            if jube.conf.DEBUG_MODE:
+                self.status = "done_debug"
+            else:
+                self.status = "done"
         else:
-            if os.path.exists(done_file):
-                os.remove(done_file)
+            self.status = "wait"
 
     @property
     def error(self):
         """Workpackage error?"""
-        error_file = os.path.join(self.workpackage_dir,
-                                  jube.conf.WORKPACKAGE_ERROR_FILENAME)
-        return os.path.exists(error_file)
+        return self.status == "error"
 
     def set_error(self, set_error, msg=""):
         """Set/reset Workpackage error"""
         error_file = os.path.join(self.workpackage_dir,
                                   jube.conf.WORKPACKAGE_ERROR_FILENAME)
         if set_error:
+            self._done_time = None
+            self.status = "error"
             fout = open(error_file, "w")
             fout.write(msg)
             fout.close()
         else:
+            self._done_time = None
+            self.status = "wait"
             if os.path.exists(error_file):
                 os.remove(error_file)
 
@@ -224,7 +277,23 @@ class Workpackage(object):
     @property
     def started(self):
         """Workpackage started?"""
-        return os.path.exists(self.workpackage_dir)
+        return self.status != "open"
+
+    @property
+    def done_time(self):
+        """Get status done time"""
+        return self._done_time
+
+    def operation_status(self, operation_number):
+        """Get operation status"""
+        if operation_number in self._operation_status.keys():
+            return self._operation_status[operation_number]
+        else:
+            return "open"
+
+    def set_operation_status(self, operation_number, set_status):
+        """Set operation status"""
+        self._operation_status[operation_number] = set_status
 
     def operation_done_but_pending(self, operation_number):
         """Check if an operation was executed, but the result is still
@@ -254,30 +323,32 @@ class Workpackage(object):
 
     def operation_done(self, operation_number, set_done=None):
         """Mark/checks operation status"""
-        done_file = os.path.join(self.workpackage_dir,
-                                 "wp_{0}_{1:02d}".format(
+        if set_done is None:
+            # DEPRECATED (BEGIN): Future versions will not use done_files
+            # Check if done file exist (old version)
+            done_file = os.path.join(self.workpackage_dir,
+                                     "wp_{0}_{1:02d}".format(
                                      jube.conf.WORKPACKAGE_DONE_FILENAME,
                                      operation_number))
-        if set_done is None:
-            exist = os.path.exists(done_file)
+            if os.path.exists(done_file):
+                self.set_operation_status(operation_number, "done")
+                os.remove(done_file)
             if jube.conf.DEBUG_MODE:
-                exist = exist or os.path.exists(done_file + "_DEBUG")
-            return exist
+                if os.path.exists(done_file + "_DEBUG"):
+                    self.set_operation_status(operation_number,
+                                              "done_debug")
+                    os.remove(done_file + "_DEBUG")
+                return self.operation_status(operation_number) == "done_debug"
+            # DEPRECATED (END): Future versions will not use done_files
+            return self.operation_status(operation_number) == "done"
         else:
-            if jube.conf.DEBUG_MODE:
-                done_file = done_file + "_DEBUG"
-            elif ((set_done and not os.path.exists(done_file)) or
-                  (not set_done and os.path.exists(done_file))):
-                jube.util.util.update_timestamps(
-                    os.path.join(self._benchmark.bench_dir,
-                                 jube.conf.TIMESTAMPS_INFO),
-                    "change")
             if set_done:
-                fout = open(done_file, "w")
-                fout.close()
+                status = "done"
+                if jube.conf.DEBUG_MODE:
+                    status += "_debug"
+                self.set_operation_status(operation_number, status)
             else:
-                if os.path.exists(done_file):
-                    os.remove(done_file)
+                self.set_operation_status(operation_number, "open")
             return set_done
 
     def _remove_operation_info_files(self):
@@ -290,6 +361,7 @@ class Workpackage(object):
         for children in self.children:
             children.remove(remove_config_from_benchmark=True)
         shutil.rmtree(self.workpackage_dir, ignore_errors=True)
+        self.status = "open"
 
         # Remove shared folder if all workpackages of the current step were
         # removed
@@ -384,15 +456,19 @@ class Workpackage(object):
     def step(self):
         """Return Step data"""
         return self._step
-    
+
+    @property
     def status(self):
-        """return FINISHED, RUNNING or DONE dependign on the workpackage status"""
-        if self.done:
-            return "DONE"
-        elif self.error:
-            return "ERROR"
+        """return done, error, wait or open dependign on the workpackage status"""
+        return self._status
+
+    @status.setter
+    def status(self, status):
+        """return done, error, wait or open dependign on the workpackage status"""
+        if status in ["done", "done_debug", "error", "wait", "open"]:
+            self._status = status
         else:
-            return "RUNNING"
+            raise TypeError("No valid value for the status")
 
     def update_status(self):
         """Update status in jube parameter"""
@@ -400,7 +476,7 @@ class Workpackage(object):
 
         parameterset.add_parameter(
             jube.parameter.Parameter.
-            create_parameter("jube_wp_status", self.status(),
+            create_parameter("jube_wp_status", self.status,
                              parameter_type="string",
                              update_mode=jube.parameter.JUBE_MODE))
 
@@ -450,7 +526,7 @@ class Workpackage(object):
         # workpackage status
         parameterset.add_parameter(
             jube.parameter.Parameter.
-            create_parameter("jube_wp_status", self.status(),
+            create_parameter("jube_wp_status", self.status,
                              parameter_type="string",
                              update_mode=jube.parameter.JUBE_MODE))
 
@@ -531,6 +607,8 @@ class Workpackage(object):
             parent_path = os.path.relpath(parent.work_dir, self.work_dir)
             if not os.path.exists(link_path):
                 os.symlink(parent_path, link_path)
+        # Set workpackage status to wait
+        self.status = "wait"
 
     def create_shared_folder_link(self, parameter_dict=None):
         """Create shared folder connection"""
@@ -915,8 +993,11 @@ class Workpackage(object):
                 self._parameterset.delete_parameter(p)
             parameterDeletionList = None
 
+        self.update_information_in_database()
+
         return {"id": self._id, "step_name": self._step.name, "env": self._env,
-                "cycle": self._cycle, "parameterset": self._parameterset}
+                "cycle": self._cycle, "parameterset": self._parameterset,
+                "status": self.status}
 
     @staticmethod
     def reduce_workpackage_id_counter():

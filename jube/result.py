@@ -22,7 +22,6 @@ from __future__ import (print_function,
                         division)
 
 import jube.util.util
-import xml.etree.ElementTree as ET
 import re
 import jube.log
 
@@ -246,12 +245,19 @@ class Result(object):
                     units[parameter.name] = parameter.unit
         return units
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        result_etree = ET.Element("result")
+    def add_information_to_database(self, db, benchmark_id, update=False):
+        """Store result information in database"""
+        # Delete the previous results if an update is required
+        if update:
+            db.delete("Result", f"benchmark_id='{benchmark_id}'")
+        result_data = {
+            "benchmark_id": benchmark_id
+        }
         if self._result_dir is not None:
-            result_etree.attrib["result_dir"] = self._result_dir
+            result_data["result_dir"] = self._result_dir
+        result_id = db.insert("Result", result_data)
         for use in self._use:
-            use_etree = ET.SubElement(result_etree, "use")
-            use_etree.text = use
-        return result_etree
+            db.insert("ResultAnalyser", {"result_id": result_id,
+                                         "analyser_name": use})
+
+        return result_id

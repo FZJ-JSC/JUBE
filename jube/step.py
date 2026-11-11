@@ -25,7 +25,6 @@ import subprocess
 import os
 import re
 import time
-import xml.etree.ElementTree as ET
 import jube.util.util
 import jube.conf
 import jube.log
@@ -59,39 +58,75 @@ class Step(object):
         self._procs = procs
         self._do_log_file = do_log_file
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        step_etree = ET.Element("step")
-        step_etree.attrib["name"] = self._name
-        if len(self._depend) > 0:
-            step_etree.attrib["depend"] = \
-                jube.conf.DEFAULT_SEPARATOR.join(self._depend)
-        if self._alt_work_dir is not None:
-            step_etree.attrib["work_dir"] = self._alt_work_dir
-        if self._shared_name is not None:
-            step_etree.attrib["shared"] = self._shared_name
-        if self._active != "true":
-            step_etree.attrib["active"] = self._active
-        if self._suffix != "":
-            step_etree.attrib["suffix"] = self._suffix
-        if self._export:
-            step_etree.attrib["export"] = "true"
-        if self._max_wps != "0":
-            step_etree.attrib["max_async"] = self._max_wps
-        if self._iterations > 1:
-            step_etree.attrib["iterations"] = str(self._iterations)
-        if self._cycles > 1:
-            step_etree.attrib["cycles"] = str(self._cycles)
-        if self._procs != 1:
-            step_etree.attrib["procs"] = str(self._procs)
-        if self._do_log_file != None:
-            step_etree.attrib["do_log_file"] = str(self._do_log_file)
-        for use in self._use:
-            use_etree = ET.SubElement(step_etree, "use")
-            use_etree.text = jube.conf.DEFAULT_SEPARATOR.join(use)
-        for operation in self._operations:
-            step_etree.append(operation.etree_repr())
-        return step_etree
+    def add_information_to_database(self, db, benchmark_id):
+        """Store step information in database"""
+        try:
+            db.start_transaction()
+            step_data = {
+                "step_name": self._name,
+                "benchmark_id": benchmark_id
+            }
+            if len(self._depend) > 0:
+                step_data["depend"] = \
+                    jube.conf.DEFAULT_SEPARATOR.join(self._depend)
+            if self._export:
+                step_data["export"] = 1
+            if self._alt_work_dir is not None:
+                step_data["work_dir"] = self._alt_work_dir
+            if self._shared_name is not None:
+                step_data["shared"] = self._shared_name
+            if self._active != "true":
+                step_data["active"] = self._active
+            if self._suffix != "":
+                step_data["suffix"] = self._suffix
+            if self._max_wps != "0":
+                step_data["max_async"] = self._max_wps
+            if self._iterations > 1:
+                step_data["iterations"] = self._iterations
+            if self._cycles > 1:
+                step_data["cycles"] = self._cycles
+            if self._procs != 1:
+                step_data["procs"] = self._procs
+            if self._do_log_file is not None:
+                step_data["do_log_file"] = str(self._do_log_file)
+            db.insert("Step", step_data)
+            for operation in self._operations:
+                operation.add_information_to_database(db, self._name)
+            db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            db.rollback_transaction()
+            db.disconnect()
+            raise e
+
+    def add_used_sets_to_database(self, db, benchmark, parameter_dict):
+        """Substitute used set names and store used sets in database"""
+        try:
+            db.start_transaction()
+            # Get fileset names and add to database
+            fileset_names = self.get_used_sets(benchmark.filesets,
+                                               parameter_dict)
+            for fileset in fileset_names:
+                db.insert('UsedFileset',{"fileset_name": fileset,
+                          "step_name": self._name}, addition="REPLACE")
+            # Get substituteset names and add to database
+            subset_names = self.get_used_sets(benchmark.substitutesets,
+                                              parameter_dict)
+            for subset in subset_names:
+                db.insert('UsedSubstituteset',{"substituteset_name": subset,
+                          "step_name": self._name}, addition="REPLACE")
+            # Get parameterset names and add to database
+            paramset_names = self.get_used_sets(benchmark.parametersets,
+                                                parameter_dict)
+            for paramset in paramset_names:
+                db.insert('UsedParameterset',{"parameterset_name": paramset,
+                          "step_name": self._name}, addition="REPLACE")
+            db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            db.rollback_transaction()
+            db.disconnect()
+            raise e
 
     def __repr__(self):
         return "{0}".format(vars(self))
@@ -445,7 +480,8 @@ class Operation(object):
 
     def __init__(self, do, async_filename=None, stdout_filename=None,
                  stderr_filename=None, active="true", shared=False,
-                 work_dir=None, break_filename=None, error_filename=None):
+                 work_dir=None, break_filename=None, error_filename=None,
+                 id=-1):
         self._do = do
         self._error_filename = error_filename
         self._async_filename = async_filename
@@ -455,6 +491,7 @@ class Operation(object):
         self._active = active
         self._shared = shared
         self._work_dir = work_dir
+        self._database_id = id
 
     @property
     def do(self):
@@ -735,27 +772,29 @@ class Operation(object):
 
         return continue_op, continue_cycle
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        do_etree = ET.Element("do")
-        do_etree.text = self._do
+    def add_information_to_database(self, db, step_name):
+        """Store operation information in database"""
+        do_data = {
+            "do": self._do,
+            "step_name": step_name
+        }
         if self._async_filename is not None:
-            do_etree.attrib["done_file"] = self._async_filename
+            do_data["async_filename"] = self._async_filename
         if self._error_filename is not None:
-            do_etree.attrib["error_file"] = self._error_filename
+            do_data["error_filename"] = self._error_filename
         if self._break_filename is not None:
-            do_etree.attrib["break_file"] = self._break_filename
+            do_data["break_filename"] = self._break_filename
         if self._stdout_filename is not None:
-            do_etree.attrib["stdout"] = self._stdout_filename
+            do_data["stdout_filename"] = self._stdout_filename
         if self._stderr_filename is not None:
-            do_etree.attrib["stderr"] = self._stderr_filename
+            do_data["stderr_filename"] = self._stderr_filename
         if self._active != "true":
-            do_etree.attrib["active"] = self._active
-        if self._shared:
-            do_etree.attrib["shared"] = "true"
+            do_data["active"] = self._active
         if self._work_dir is not None:
-            do_etree.attrib["work_dir"] = self._work_dir
-        return do_etree
+            do_data["work_dir"] = self._work_dir
+        if self._shared:
+            do_data["shared"] = 1
+        self._database_id = db.insert("Operation", do_data)
 
     def __repr__(self):
         return self._do

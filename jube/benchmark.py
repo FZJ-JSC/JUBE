@@ -34,6 +34,7 @@ import itertools
 import jube.parameter
 import jube.util.util
 import jube.util.output
+import jube.util.database_interface
 import jube.conf
 import jube.log
 
@@ -72,6 +73,7 @@ class Benchmark(object):
         else:
             self._tags = tags
         self._tag_docu = tag_docu
+        self._db = None
 
     @property
     def name(self):
@@ -143,6 +145,23 @@ class Benchmark(object):
         """Return workpackages"""
         return self._workpackages
 
+    def deinitialize_db(self):
+        """Remove database instance"""
+        if self._db:
+            try:
+                self._db.disconnect()
+            except:
+                pass
+            self._db = None
+
+    @property
+    def db(self):
+        """Return database instance"""
+        if not self._db:
+            self._db = jube.util.database_interface.Database_Interface(
+                os.path.join(self.bench_dir, jube.conf.DATABASE_FILENAME))
+        return self._db
+
     def add_tags(self, other_tags):
         if other_tags is not None:
             self._tags = self._tags.union(set(other_tags))
@@ -161,6 +180,23 @@ class Benchmark(object):
         if stepname in self._workpackages and \
                 workpackage_to_delete in self._workpackages[stepname]:
             self._workpackages[stepname].remove(workpackage_to_delete)
+            self._remove_workpackage_from_database(workpackage_to_delete)
+
+    def _remove_workpackage_from_database(self, workpackage_to_delete):
+        """Remove a specifc workpackage from database"""
+        # Get database instance and connect
+        self.db.connect()
+        try:
+            self.db.start_transaction()
+            #deletes workpackage and any depend data in other tables
+            self.db.delete("Workpackage", f"workpackage_id='{workpackage_to_delete.id}'")
+            self.db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            self.db.rollback_transaction()
+            self.db.disconnect()
+            raise e
+        self.db.disconnect()
 
     @property
     def work_stat(self):
@@ -176,6 +212,20 @@ class Benchmark(object):
         """Delete all data inside benchmark directory"""
         if os.path.exists(self.bench_dir):
             shutil.rmtree(self.bench_dir, ignore_errors=True)
+
+    def delete_xml_configuration(self):
+        """Delete configuration.xml"""
+        # DEPRECATED (Full function): Future versions will no longer support XML files
+        xml_configuration = os.path.join(self.bench_dir, jube.conf.CONFIGURATION_FILENAME)
+        if os.path.exists(xml_configuration):
+            os.remove(xml_configuration)
+
+    def delete_xml_workpackages(self):
+        """Delete workpackages.xml"""
+        # DEPRECATED (Full function): Future versions will no longer support XML files
+        xml_workpackages = os.path.join(self.bench_dir, jube.conf.WORKPACKAGES_FILENAME)
+        if os.path.exists(xml_workpackages):
+            os.remove(xml_workpackages)
 
     @property
     def steps(self):
@@ -194,14 +244,13 @@ class Benchmark(object):
                                      "done": 0}
             for workpackage in self._workpackages[stepname]:
                 result_dict[stepname]["all"] += 1
-                if workpackage.done:
-                    result_dict[stepname]["done"] += 1
-                elif workpackage.error:
-                    result_dict[stepname]["error"] += 1
-                elif workpackage.started:
-                    result_dict[stepname]["wait"] += 1
+                if workpackage.status == "done_debug":
+                    if jube.conf.DEBUG_MODE:
+                        result_dict[stepname]["done"] += 1
+                    else:
+                        result_dict[stepname]["open"] += 1
                 else:
-                    result_dict[stepname]["open"] += 1
+                    result_dict[stepname][workpackage.status] += 1
         return result_dict
 
     @property
@@ -282,41 +331,6 @@ class Benchmark(object):
                 update_mode=jube.parameter.JUBE_MODE))
 
         return parameterset
-
-    def etree_repr(self, new_cwd=None):
-        """Return etree object representation"""
-        benchmark_etree = ET.Element("benchmark")
-        if len(self._comment) > 0:
-            comment_element = ET.SubElement(benchmark_etree, "comment")
-            comment_element.text = self._comment
-        benchmark_etree.attrib["name"] = self._name
-        # Modify file_path_ref and outpath to be relativly correct towards
-        # new configuration file position
-        if new_cwd is not None:
-            benchmark_etree.attrib["file_path_ref"] = \
-                os.path.relpath(self._file_path_ref, new_cwd)
-            if not os.path.isabs(self._outpath):
-                benchmark_etree.attrib["outpath"] = \
-                    os.path.relpath(self._outpath, new_cwd)
-            else:
-                benchmark_etree.attrib["outpath"] = self._outpath
-
-        for parameterset in self._parametersets.values():
-            benchmark_etree.append(parameterset.etree_repr())
-        for substituteset in self._substitutesets.values():
-            benchmark_etree.append(substituteset.etree_repr())
-        for fileset in self._filesets.values():
-            benchmark_etree.append(fileset.etree_repr())
-        for patternset in self._patternsets.values():
-            benchmark_etree.append(patternset.etree_repr())
-        for step in self._steps.values():
-            benchmark_etree.append(step.etree_repr())
-        for analyser in self._analyser.values():
-            benchmark_etree.append(analyser.etree_repr())
-        for result_name in self._results_order:
-            result = self._results[result_name]
-            benchmark_etree.append(result.etree_repr())
-        return benchmark_etree
 
     def __repr__(self):
         return pprint.pformat(self.__dict__)
@@ -427,10 +441,7 @@ class Benchmark(object):
                         os.path.join(new_cwd, result.result_dir)
             if ((not jube.conf.DEBUG_MODE) and
                     (os.access(self.bench_dir, os.W_OK))):
-                self.write_benchmark_configuration(
-                    os.path.join(self.bench_dir,
-                                 jube.conf.CONFIGURATION_FILENAME),
-                    outpath="..")
+                self.update_benchmark_configuration_in_database()
 
     def write_analyse_data(self, filename):
         """All analyse data will be written to given file
@@ -585,8 +596,7 @@ class Benchmark(object):
 
         # Store workpackage information
         LOGGER.debug("Store initial workpackage information")
-        self.write_workpackage_information(
-            os.path.join(self.bench_dir, jube.conf.WORKPACKAGES_FILENAME))
+        self.add_workpackage_information_to_database()
 
         LOGGER.debug("Start benchmark run")
 
@@ -633,18 +643,20 @@ class Benchmark(object):
                                     val["parameterset"].add_parameter(p)
                             wp.parameterset = val["parameterset"]
                             wp.cycle = val["cycle"]
+                            wp.status = val["status"]
                         self.wp_post_run_config(wp)
                         break
 
             def log_e(e):
                 """used to print error_callback from pool.apply_async"""
                 print(e)
-            # TODO
-            # writeXML position(y) - replace by database
-            # TODO END
+
             if not workpackage.done:
                 # execute wps in parallel which have the same name
                 if workpackage.step.procs > 1:
+                    #Remove database instance to run parallel
+                    self.deinitialize_db()
+
                     run_parallel = True
                     procs = workpackage.step.procs
                     name = workpackage.step.name
@@ -692,9 +704,7 @@ class Benchmark(object):
             else:
                 self.wp_post_run_config(workpackage)
 
-            # Store workpackage information
-            self.write_workpackage_information(
-                os.path.join(self.bench_dir, jube.conf.WORKPACKAGES_FILENAME))
+        self.add_workpackage_information_to_database()
 
         print("\n")
         status_data = [("stepname", "all", "open", "wait", "error", "done")]
@@ -781,44 +791,94 @@ class Benchmark(object):
             os.chown(self.bench_dir, os.getuid(), group_id)
             os.chmod(self.bench_dir,
                      os.stat(self.bench_dir).st_mode | stat.S_ISGID)
-        self.write_benchmark_configuration(
-            os.path.join(self.bench_dir, jube.conf.CONFIGURATION_FILENAME),
-            outpath="..")
+
+        self.add_benchmark_configuration_to_database(outpath="..")
         jube.util.util.update_timestamps(os.path.join(
             self.bench_dir, jube.conf.TIMESTAMPS_INFO), "start", "change")
 
-    def write_benchmark_configuration(self, filename, outpath=None):
-        """The current benchmark configuration will be written to given file
-        using xml representation"""
-        # Create root-tag and append single benchmark
-        benchmarks_etree = ET.Element("jube")
-        benchmarks_etree.attrib["version"] = jube.conf.JUBE_VERSION
-        # Store tag information
-        if len(self._tags) > 0:
-            selection_etree = ET.SubElement(benchmarks_etree, "selection")
-            for tag in self._tags:
-                tag_etree = ET.SubElement(selection_etree, "tag")
-                tag_etree.text = tag
-        # Store tag documentation
-        if len(self._tag_docu) > 0:
-            tags_etree = ET.SubElement(benchmarks_etree, "tags")
-            for tag, docu in self._tag_docu.items():
-                tag_etree = ET.SubElement(tags_etree, "tag")
-                tag_etree.attrib["name"] = tag
-                tag_etree.text = docu
+    def add_benchmark_configuration_to_database(self, outpath=None):
+        """Store benchmark configuration in database"""
+        self.db.connect()
+        self.db.create_database()
 
-        benchmark_etree = self.etree_repr(new_cwd=self.bench_dir)
-        if outpath is not None:
-            benchmark_etree.attrib["outpath"] = outpath
+        try:
+            self.db.start_transaction()
+            benchmark_data = {
+                "benchmark_id": self._id,
+                "version": jube.conf.JUBE_VERSION,
+                "name": self._name,
+                "file_path_ref": os.path.relpath(self._file_path_ref, self.bench_dir)
+            }
+            if outpath is not None:
+                benchmark_data["outpath"] = outpath
+            if len(self._comment) > 0:
+                benchmark_data["comment"] = self._comment
+            self.db.insert("Benchmark", benchmark_data)
 
-        benchmarks_etree.append(benchmark_etree)
-        xml = jube.util.output.element_tree_tostring(
-            benchmarks_etree, encoding="UTF-8")
-        # Using dom for pretty-print
-        dom = DOM.parseString(xml.encode('UTF-8'))
-        fout = open(filename, "wb")
-        fout.write(dom.toprettyxml(indent="  ", encoding="UTF-8"))
-        fout.close()
+            if len(self._tags) > 0:
+                for tag in self._tags:
+                    self.db.insert("Tag", {"value": tag, "benchmark_id": self._id})
+            if len(self._tag_docu) > 0:
+                for tag, docu in self._tag_docu.items():
+                    self.db.insert("TagDocu", {"tag": tag, "description": docu,
+                                               "benchmark_id": self._id})
+            self.db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            self.db.rollback_transaction()
+            self.db.disconnect()
+            raise e
+
+        for parameterset in self._parametersets.values():
+            parameterset.add_information_to_database(self.db, self._id)
+        for substituteset in self._substitutesets.values():
+            substituteset.add_information_to_database(self.db, self._id)
+        for fileset in self._filesets.values():
+            fileset.add_information_to_database(self.db, self._id)
+        for patternset in self._patternsets.values():
+            patternset.add_information_to_database(self.db, self._id)
+        for step in self._steps.values():
+            step.add_information_to_database(self.db, self._id)
+            step.add_used_sets_to_database(self.db, self, {})
+        for analyser in self._analyser.values():
+            analyser.add_information_to_database(self.db, self._id)
+        for result_name in self._results_order:
+            result = self._results[result_name]
+            result.add_information_to_database(self.db, self._id)
+        self.db.disconnect()
+
+    def update_benchmark_configuration_in_database(self):
+        """Update benchmark configuration in database"""
+        self.db.connect()
+        # Update patternsets in database
+        for patternset in self._patternsets.values():
+            patternset.add_information_to_database(self.db, self._id, update=True)
+        # Update analyser in database
+        for analyser in self._analyser.values():
+            analyser.add_information_to_database(self.db, self._id, update=True)
+        # Update results in database
+        for result_name in self._results_order:
+            result = self._results[result_name]
+            result.add_information_to_database(self.db, self._id, update=True)
+        self.db.disconnect()
+
+    def update_benchmark_comment_in_database(self):
+        """Update benchmark comment in database"""
+        self.db.connect()
+        try:
+            self.db.start_transaction()
+            benchmark_data = {
+                "comment": self._comment
+            }
+            self.db.update("Benchmark", {"comment": self._comment},
+                             f"benchmark_id='{self._id}'")
+            self.db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            self.db.rollback_transaction()
+            self.db.disconnect()
+            raise e
+        self.db.disconnect()
 
     def reset_all_workpackages(self):
         """Reset workpackage state"""
@@ -826,21 +886,15 @@ class Benchmark(object):
             for workpackage in workpackages:
                 workpackage.done = False
 
-    def write_workpackage_information(self, filename):
-        """All workpackage information will be written to given file
-        using xml representation"""
-        # Create root-tag and append workpackages
-        workpackages_etree = ET.Element("workpackages")
+    def add_workpackage_information_to_database(self):
+        """Store initial worpackage information in database"""
+        self.db.connect()
         for workpackages in self._workpackages.values():
             for workpackage in workpackages:
-                workpackages_etree.append(workpackage.etree_repr())
-        xml = jube.util.output.element_tree_tostring(
-            workpackages_etree, encoding="UTF-8")
-        # Using dom for pretty-print
-        dom = DOM.parseString(xml.encode("UTF-8"))
-        fout = open(filename, "wb")
-        fout.write(dom.toprettyxml(indent="  ", encoding="UTF-8"))
-        fout.close()
+                row = self.db.select("Workpackage", condition=f"workpackage_id='{workpackage.id}'")
+                if not row:
+                    workpackage.add_information_to_database(self.db)
+        self.db.disconnect()
 
     def set_workpackage_information(self, workpackages, work_stat):
         """Set new workpackage information"""

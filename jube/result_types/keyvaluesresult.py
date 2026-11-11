@@ -23,7 +23,6 @@ from __future__ import (print_function,
 
 from jube.result import Result
 import jube.log
-import xml.etree.ElementTree as ET
 import operator
 import jube.util.util
 import jube.util.output
@@ -176,15 +175,16 @@ class KeyValuesResult(Result):
                 name += "[{0}]".format(self._unit)
             return name
 
-        def etree_repr(self):
-            """Return etree object representation"""
-            key_etree = ET.Element("key")
-            key_etree.text = self._name
+        def get_information_for_database(self):
+            """Return result information for database"""
+            key_data = {
+                "name": self._name
+            }
             if self._format_string is not None:
-                key_etree.attrib["format"] = self._format_string
+                key_data["format"] = self._format_string
             if self._title is not None:
-                key_etree.attrib["title"] = self._title
-            return key_etree
+                key_data["title"] = self._title
+            return key_data
 
         def __eq__(self, other):
             return self.resulting_name == other.resulting_name

@@ -72,14 +72,18 @@ class Analyser(object):
             """Get file path"""
             return self._path
 
-        def etree_repr(self):
-            """Return etree object representation"""
-            file_etree = ET.Element("file")
-            file_etree.text = self._path
-            if len(self._use) > 0:
-                file_etree.attrib["use"] = \
-                    jube.conf.DEFAULT_SEPARATOR.join(self._use)
-            return file_etree
+        def add_information_to_database(self, db, analyser_name):
+            """Store file information in database"""
+            file_data = {
+                "path": self._path,
+                "analyser_name": analyser_name
+            }
+            file_id = db.insert("AnalyseFile", file_data)
+            for use in self._use:
+                db.insert("AnalyseFilePattern", {"analysefile_id": file_id,
+                                                 "patternset_name": use})
+
+            return file_id
 
     def __init__(self, name, reduce_iteration=True):
         self._name = name
@@ -145,20 +149,34 @@ class Analyser(object):
         """Get analyser reduce"""
         return self._reduce_iteration
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        analyser_etree = ET.Element("analyser")
-        analyser_etree.attrib["name"] = self._name
-        analyser_etree.attrib["reduce"] = str(self._reduce_iteration)
-        for use in self._use:
-            use_etree = ET.SubElement(analyser_etree, "use")
-            use_etree.text = use
-        for step_name in self._analyse:
-            analyse_etree = ET.SubElement(analyser_etree, "analyse")
-            analyse_etree.attrib["step"] = step_name
-            for fileobj in self._analyse[step_name]:
-                analyse_etree.append(fileobj.etree_repr())
-        return analyser_etree
+    def add_information_to_database(self, db, benchmark_id, update=False):
+        """Store analyser information in database"""
+        try:
+            db.start_transaction()
+            # Delete the previous analysers if an update is required
+            if update:
+                db.delete("Analyser", f"benchmark_id='{benchmark_id}'")
+            analyser_data = {
+                "analyser_name": self._name,
+                "benchmark_id": benchmark_id
+            }
+            if not self._reduce_iteration:
+                analyser_data["reduce"] = 0
+            db.insert("Analyser", analyser_data)
+            for use in self._use:
+                db.insert("AnalyserPattern", {"analyser_name": self._name,
+                                             "patternset_name": use})
+            for step_name in self._analyse:
+                for fileobj in self._analyse[step_name]:
+                    analysefile_id = fileobj.add_information_to_database(db, self._name)
+                    db.insert("AnalyseStep", {"step_name": step_name,
+                                              "analysefile_id": analysefile_id})
+            db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            db.rollback_transaction()
+            db.disconnect()
+            raise e
 
     def _combine_and_check_patternsets(self, patternset, uses):
         """Combine patternsets given by uses and check compatibility"""

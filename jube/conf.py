@@ -46,11 +46,12 @@ SYSLOG_FMT_STRING = "jube[%(process)s]: %(message)s"
 PREPROCESS_MAX_ITERATION = 10
 
 # filenames
-WORKPACKAGE_DONE_FILENAME = "done"
+DATABASE_FILENAME = "database.db"
+WORKPACKAGE_DONE_FILENAME = "done" #DEPRECATED
 WORKPACKAGE_ERROR_FILENAME = "error"
 DO_LOG_FILENAME = "do_log"
-CONFIGURATION_FILENAME = "configuration.xml"
-WORKPACKAGES_FILENAME = "workpackages.xml"
+CONFIGURATION_FILENAME = "configuration.xml" #DEPRECATED
+WORKPACKAGES_FILENAME = "workpackages.xml" #DEPRECATED
 ANALYSE_FILENAME = "analyse.xml"
 RESULT_DIRNAME = "result"
 ENVIRONMENT_INFO = "jube_environment_information.dat"

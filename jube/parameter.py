@@ -23,7 +23,6 @@ from __future__ import (print_function,
 
 import itertools
 import os
-import xml.etree.ElementTree as ET
 import copy
 import jube.util.util
 import jube.conf
@@ -107,6 +106,9 @@ class Parameterset(object):
         """Overwrite existing parameters. Do not add new parameters"""
         for parameter in parameterset:
             if parameter.name in self:
+                #Restore parameter id for database
+                if parameter.id is None:
+                    parameter.id = self._parameters[parameter.name].id
                 self._parameters[parameter.name] = parameter.copy()
 
     def concat_parameter(self, parameter):
@@ -314,16 +316,26 @@ class Parameterset(object):
         for parameter in self.all_parameters:
             yield parameter
 
-    def etree_repr(self, use_current_selection=False):
-        """Return etree object representation"""
-        parameterset_etree = ET.Element('parameterset')
-        if len(self._name) > 0:
-            parameterset_etree.attrib["name"] = self._name
-            parameterset_etree.attrib["duplicate"] = self._duplicate
-        for parameter in self._parameters.values():
-            parameterset_etree.append(
-                parameter.etree_repr(use_current_selection))
-        return parameterset_etree
+    def add_information_to_database(self, db, benchmark_id):
+        """Store parameterset information in database"""
+        try:
+            db.start_transaction()
+            parameterset_data = {
+                "parameterset_name": self._name,
+                "benchmark_id": benchmark_id
+            }
+            if self._duplicate != "replace":
+                parameterset_data["duplicate"] = self._duplicate
+            db.insert("Parameterset", parameterset_data)
+
+            for parameter in self._parameters.values():
+                parameter.add_information_to_database(db, self._name)
+            db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            db.rollback_transaction()
+            db.disconnect()
+            raise e
 
     def __len__(self):
         return len(self._parameters)
@@ -435,6 +447,7 @@ class Parameter(object):
             self._update_mode = NEVER_MODE
         self._eval_helper = eval_helper
         self._duplicate=duplicate
+        self._id = None
 
     @staticmethod
     def create_parameter(name, value, separator=None, parameter_type="string",
@@ -511,6 +524,16 @@ class Parameter(object):
     def name(self):
         """Returns the Parameter name"""
         return self._name
+
+    @property
+    def id(self):
+        """Return parameter id"""
+        return self._id
+
+    @id.setter
+    def id(self, new_id):
+        """Sets a new parameter id"""
+        self._id = new_id
 
     @property
     def idx(self):
@@ -651,36 +674,56 @@ class Parameter(object):
                                                             False)
         return result
 
-    def etree_repr(self, use_current_selection=False):
-        """Return etree object representation"""
-        parameter_etree = ET.Element('parameter')
-        parameter_etree.attrib["name"] = self._name
-
-        parameter_etree.attrib["type"] = self._type
-        parameter_etree.attrib["separator"] = self._separator
-        parameter_etree.attrib["duplicate"] = self._duplicate
-        based_on = self.based_on_value
-        if use_current_selection:
-            content_etree = ET.SubElement(parameter_etree, "value")
-            content_etree.text = based_on
-        else:
-            parameter_etree.text = based_on
+    def add_information_to_database(self, db, parameterset_name):
+        """Store parameter information in database"""
+        parameter_data = {
+            "parameter_name": self._name,
+            "value": self.based_on_value,
+            "parameterset_name": parameterset_name
+        }
+        if self._type != "string":
+            parameter_data["type"] = self._type
+        if self._mode != "text":
+            parameter_data["mode"] = self._mode
+        if self._separator != jube.conf.DEFAULT_SEPARATOR:
+            parameter_data["separator"] = self._separator
+        if self._duplicate != "none":
+            parameter_data["duplicate"] = self._duplicate
         if self._update_mode != NEVER_MODE:
-            parameter_etree.attrib["update_mode"] = self._update_mode
-        if use_current_selection and (based_on != self.value):
-            parameter_etree.attrib["mode"] = self.based_on_mode
-            selection_etree = ET.SubElement(parameter_etree, "selection")
-            selection_etree.text = self.value
-            if (self._idx != -1):
-                selection_etree.attrib["idx"] = str(self._idx)
-        else:
-            parameter_etree.attrib["mode"] = self._mode
+            parameter_data["update_mode"] = self._update_mode
         if self._export:
-            parameter_etree.attrib["export"] = "true"
+            parameter_data["export"] = 1
         if self._unit != "":
-            parameter_etree.attrib["unit"] = self._unit
+            parameter_data["unit"] = self._unit
 
-        return parameter_etree
+        self._id = db.insert("Parameter", parameter_data)
+
+    def add_selected_parameter_to_database(self, db, workpackage_id):
+        """Select parameter value and store in database"""
+        if not self._id:
+            condition = f"parameter_name='{self._name}' AND"
+            condition += f" value='{self.based_on_value}'"
+            self._id = db.select("Parameter", ["parameter_id"], condition)[0][0]
+        selected_data = {
+            "parameter_id": self._id,
+            "selected": self.value,
+            "workpackage_id": workpackage_id
+        }
+        if self._idx != -1:
+            selected_data["idx"] = self._idx
+        #Check if parameter already selected
+        condition = f"parameter_id='{self._id}' AND"
+        condition += f" workpackage_id='{workpackage_id}'"
+        row = db.select("SelectedParameter", None, condition)
+        if len(row) > 0:
+            # Update existing parameter selection
+            db.update("SelectedParameter", selected_data, condition)
+        else:
+            # Insert parameter selection
+            db.insert("SelectedParameter", selected_data)
+
+        #Update mode in Parameter
+        db.update("Parameter", {"mode": self.based_on_mode}, f"parameter_id='{self._id}'")
 
     def __repr__(self):
         return "Parameter({0})".format(self.__dict__)

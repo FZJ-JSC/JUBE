@@ -23,7 +23,6 @@ from __future__ import (print_function,
 
 import os
 import shutil
-import xml.etree.ElementTree as ET
 import jube.util.util
 import jube.conf
 import jube.step
@@ -46,13 +45,23 @@ class Fileset(list):
         """Return fileset name"""
         return self._name
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        fileset_etree = ET.Element("fileset")
-        fileset_etree.attrib["name"] = self._name
-        for file_handle in self:
-            fileset_etree.append(file_handle.etree_repr())
-        return fileset_etree
+    def add_information_to_database(self, db, benchmark_id):
+        """Store fileset information in database"""
+        try:
+            db.start_transaction()
+            set_data = {
+                "fileset_name": self._name,
+                "benchmark_id": benchmark_id
+            }
+            db.insert("Fileset", set_data)
+            for file_handle in self:
+                file_handle.add_information_to_database(db, self._name)
+            db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            db.rollback_transaction()
+            db.disconnect()
+            raise e
 
     def create(self, work_dir, parameter_dict, alt_work_dir=None,
                environment=None, file_path_ref=""):
@@ -185,8 +194,8 @@ class File(object):
         """File access type specific creation"""
         raise NotImplementedError()
 
-    def etree_repr(self):
-        """Return etree object representation"""
+    def add_information_to_database(self, db, fileset_name):
+        """Store file information in database"""
         raise NotImplementedError()
 
     @property
@@ -228,23 +237,26 @@ class Link(File):
         if not jube.conf.DEBUG_MODE and not os.path.exists(new_file_path):
             os.symlink(target_path, new_file_path)
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        link_etree = ET.Element("link")
-        link_etree.text = self._path
+    def add_information_to_database(self, db, fileset_name):
+        """Store link information in database"""
+        file_data = {
+            "path": self._path,
+            "fileset_name": fileset_name,
+            "type": "Link",
+        }
         if self._name is not None:
-            link_etree.attrib["name"] = self._name
+            file_data["name"] = self._name
         if self._active != "true":
-            link_etree.attrib["active"] = self._active
+            file_data["active"] = self._active
         if self._source_dir != "":
-            link_etree.attrib["source_dir"] = self._source_dir
+            file_data["source_dir"] = self._source_dir
         if self._target_dir != "":
-            link_etree.attrib["target_dir"] = self._target_dir
-        if self._is_internal_ref:
-            link_etree.attrib["rel_path_ref"] = "internal"
+            file_data["target_dir"] = self._target_dir
         if self._file_path_ref != "":
-            link_etree.attrib["file_path_ref"] = self._file_path_ref
-        return link_etree
+            file_data["file_path_ref"] = self._file_path_ref
+        if self._is_internal_ref:
+            file_data["is_internal_ref"] = 1
+        return db.insert("File", file_data)
 
 
 class Copy(File):
@@ -262,23 +274,26 @@ class Copy(File):
             else:
                 shutil.copy2(path, new_file_path)
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        copy_etree = ET.Element("copy")
-        copy_etree.text = self._path
+    def add_information_to_database(self, db, fileset_name):
+        """Store copy information in database"""
+        file_data = {
+            "path": self._path,
+            "fileset_name": fileset_name,
+            "type": "Copy"
+        }
         if self._name is not None:
-            copy_etree.attrib["name"] = self._name
+            file_data["name"] = self._name
         if self._active != "true":
-            copy_etree.attrib["active"] = self._active
+            file_data["active"] = self._active
         if self._source_dir != "":
-            copy_etree.attrib["source_dir"] = self._source_dir
+            file_data["source_dir"] = self._source_dir
         if self._target_dir != "":
-            copy_etree.attrib["target_dir"] = self._target_dir
-        if self._is_internal_ref:
-            copy_etree.attrib["rel_path_ref"] = "internal"
+            file_data["target_dir"] = self._target_dir
         if self._file_path_ref != "":
-            copy_etree.attrib["file_path_ref"] = self._file_path_ref
-        return copy_etree
+            file_data["file_path_ref"] = self._file_path_ref
+        if self._is_internal_ref:
+            file_data["is_internal_ref"] = 1
+        return db.insert("File", file_data)
 
 
 class Prepare(jube.step.Operation):
@@ -301,16 +316,18 @@ class Prepare(jube.step.Operation):
             self, parameter_dict=parameter_dict, work_dir=work_dir,
             only_check_pending=only_check_pending, environment=environment)
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        do_etree = ET.Element("prepare")
-        do_etree.text = self._do
+    def add_information_to_database(self, db, fileset_name):
+        """Store prepare information in database"""
+        do_data = {
+            "do": self._do,
+            "fileset_name": fileset_name
+        }
         if self._stdout_filename is not None:
-            do_etree.attrib["stdout"] = self._stdout_filename
+            do_data["stdout"] = self._stdout_filename
         if self._stderr_filename is not None:
-            do_etree.attrib["stderr"] = self._stderr_filename
+            do_data["stderr"] = self._stderr_filename
         if self._active != "true":
-            do_etree.attrib["active"] = self._active
+            step_data["active"] = self._active
         if self._work_dir is not None:
-            do_etree.attrib["work_dir"] = self._work_dir
-        return do_etree
+            do_data["work_dir"] = self._work_dir
+        db.insert("Prepare", do_data)

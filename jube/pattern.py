@@ -22,7 +22,6 @@ from __future__ import (print_function,
                         division)
 
 import jube.parameter
-import xml.etree.ElementTree as ET
 
 LOGGER = jube.log.get_logger(__name__)
 
@@ -58,17 +57,28 @@ class Patternset(object):
         """Return the derived pattern storage"""
         return self._derived_pattern
 
-    def etree_repr(self):
-        """Return etree object representation"""
-        patternset_etree = ET.Element('patternset')
-        patternset_etree.attrib["name"] = self._name
-        for pattern in self._pattern:
-            patternset_etree.append(
-                pattern.etree_repr())
-        for pattern in self._derived_pattern:
-            patternset_etree.append(
-                pattern.etree_repr())
-        return patternset_etree
+    def add_information_to_database(self, db, benchmark_id, update=False):
+        """Store patternset information in database"""
+        try:
+            db.start_transaction()
+            # Delete the previous patternsets if an update is required
+            if update:
+                db.delete("Patternset", f"benchmark_id='{benchmark_id}'")
+            set_data = {
+                "patternset_name": self._name,
+                "benchmark_id": benchmark_id
+            }
+            db.insert("Patternset", set_data)
+            for pattern in self._pattern:
+                pattern.add_information_to_database(db, self._name)
+            for pattern in self._derived_pattern:
+                pattern.add_information_to_database(db, self._name)
+            db.commit_transaction()
+        except Exception as e:
+            LOGGER.warning(str(e))
+            db.rollback_transaction()
+            db.disconnect()
+            raise e
 
     def add_patternset(self, patternset):
         """Add all pattern from given patternset to the current one"""
@@ -264,23 +274,24 @@ class Pattern(jube.parameter.StaticParameter):
             pattern = param
         return pattern, changed
 
-    def etree_repr(self, use_current_selection=False):
-        """Return etree object representation"""
-        pattern_etree = ET.Element('pattern')
-        pattern_etree.attrib["name"] = self._name
-        pattern_etree.attrib["type"] = self._type
-        pattern_etree.attrib["dotall"] = str(self._dotall)
+    def add_information_to_database(self, db, patternset_name):
+        """Store pattern information in database"""
+        pattern_data = {
+            "pattern_name": self._name,
+            "value": self.value,
+            "patternset_name": patternset_name
+        }
+        if self._type != "string":
+            pattern_data["type"] = self._type
+        if self._dotall:
+            pattern_data["dotall"] = 1
         if self._default is not None:
-            pattern_etree.attrib["default"] = self._default
-        if not self._derived:
-            pattern_etree.attrib["mode"] = "pattern"
-        else:
-            pattern_etree.attrib["mode"] = self._mode
-
+            pattern_data["pattern_default"] = self._default
+        if self._derived:
+            pattern_data["mode"] = self._mode
         if self._unit != "":
-            pattern_etree.attrib["unit"] = self._unit
-        pattern_etree.text = self.value
-        return pattern_etree
+            pattern_data["unit"] = self._unit
+        db.insert("Pattern", pattern_data)
 
     def __repr__(self):
         return "Pattern({0})".format(self.__dict__)
