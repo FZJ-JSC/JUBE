@@ -35,6 +35,7 @@ description = "JUBE Benchmarking Environment"
 readme = "README.md"
 requires-python = ">=3.2"
 license = "GPL-3.0-only"
+license-files = ["LICENSE", "AUTHORS"]
 authors = [
   { name = "Forschungszentrum Juelich GmbH", email = "jube.jsc@fz-juelich.de" },
 ]
@@ -70,15 +71,13 @@ Download = "https://www.fz-juelich.de/ias/jsc/jube"
 Homepage = "https://www.fz-juelich.de/ias/jsc/jube"
 
 [tool.hatch.build.targets.wheel.shared-data]
-examples = "share/jube/examples"
-"docs/JUBE.pdf" = "share/jube/docu/JUBE.pdf"
+"examples" = "share/jube/examples"
+"docs/JUBE.pdf" = "share/jube/docs/JUBE.pdf"
 "contrib/schema" = "share/jube/contrib/schema"
-platform = "share/jube/platform"
-AUTHORS = "share/jube/AUTHORS"
+"platform" = "share/jube/platform"
 "CITATION.cff" = "share/jube/CITATION.cff"
-CODE_OF_CONDUCT = "share/jube/CODE_OF_CONDUCT"
-LICENSE = "share/jube/LICENSE"
-RELEASE_NOTES = "share/jube/RELEASE_NOTES"
+"CODE_OF_CONDUCT.md" = "share/jube/CODE_OF_CONDUCT"
+"RELEASE_NOTES" = "share/jube/RELEASE_NOTES"
 "tests/examples_tests.py" = "share/jube/tests/examples_tests.py"
 "tests/example_tests" = "share/jube/tests/example_tests"
 "tests/examples_result_output" = "share/jube/tests/examples_result_output"
