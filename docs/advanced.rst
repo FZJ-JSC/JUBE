@@ -581,7 +581,7 @@ You will get the following directory structure:
    |
    +- 000000               # the benchmark id
       |
-      +- database.db       # the stored benchmark configuration and workpackage information
+      +- jube_run_state.db       # the stored benchmark configuration and workpackage information
       +- 000000_a_step     # the first workpackage
          |
          +- work           # user sandbox folder

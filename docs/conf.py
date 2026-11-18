@@ -38,6 +38,7 @@ import eralchemy2
 # sys.path.insert(0, os.path.abspath("."))
 sys.path.insert(0, os.path.abspath(".."))
 import jube.util.database_interface
+import jube.conf
 
 
 # -- Pre Build -----------------------------------------------------
@@ -49,7 +50,7 @@ db = jube.util.database_interface.Database_Interface()
 db.connect()
 db.create_database()
 db.disconnect()
-eralchemy2.render_er("sqlite:///database.db", "database_erm.png")
+eralchemy2.render_er(f"sqlite:///{jube.conf.DATABASE_FILENAME}", "database_erm.png")
 
 # -- General configuration -----------------------------------------------------
 

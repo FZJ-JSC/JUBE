@@ -18,6 +18,7 @@
 """Database Interface"""
 
 import jube.log
+import jube.conf
 import os
 import sqlite3
 
@@ -28,7 +29,7 @@ class Database_Interface(object):
 
     """Interface to run all database options"""
 
-    def __init__(self, name="database.db"):
+    def __init__(self, name=jube.conf.DATABASE_FILENAME):
         """Initialize the database object with given name"""
         self._name = name
 

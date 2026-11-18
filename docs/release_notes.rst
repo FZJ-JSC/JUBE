@@ -81,13 +81,13 @@ Inspecting configuration and workpackage data
 
       .. code-block:: bash
 
-         sqlite3 bench_run/000000/database.db '.tables'
+         sqlite3 bench_run/000000/jube_run_state.db '.tables'
 
     - Show the contents of a specific table, e.g. ``Parameterset``:
 
       .. code-block:: bash
 
-         sqlite3 -header -table bench_run/000000/database.db 'SELECT * FROM Parameterset'
+         sqlite3 -header -table bench_run/000000/jube_run_state.db 'SELECT * FROM Parameterset'
 
 
 Version 2.7.1

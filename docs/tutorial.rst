@@ -223,7 +223,7 @@ Inside the benchmark directory you will see the following structure:
    |
    +- 000000               # the benchmark id
       |
-      +- database.db       # the stored benchmark configuration and workpackage information
+      +- jube_run_state.db       # the stored benchmark configuration and workpackage information
       +- run.log           # log information
       +- 000000_say_hello  # the workpackage
          |
@@ -440,7 +440,7 @@ The resulting directory-tree will be:
    |
    +- 000000               # the benchmark id
       |
-      +- database.db       # the stored benchmark configuration and workpackage information
+      +- jube_run_state.db       # the stored benchmark configuration and workpackage information
       +- 000000_sub_step   # the workpackage ($number = 1, $zahl = 2)
          |
          +- work           # user sandbox folder

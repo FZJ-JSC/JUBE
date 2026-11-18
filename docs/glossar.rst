@@ -886,7 +886,7 @@ Glossary
                  +- ...
               +- 000002_execute
               +- result (result data)
-              +- database.db (benchmark configuration and workpackage information)
+              +- jube_run_state.db (benchmark configuration and workpackage information)
               +- analyse.xml (analyse data)
            +- 000001 (determined through benchmark-id)
               |
