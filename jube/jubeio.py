@@ -83,9 +83,9 @@ class Parser(object):
         if self._filename.endswith("xml"):
 
             info_str = "The existing XML files used to store the configuration of the benchmark\n" \
-                       "('configuration.xml' and 'workpackages.xml') as well as existing 'done' files\n" \
-                       "will be replaced by a database, which is the new internal default storage\n" \
-                       "format since JUBE version 3.0.0.\n\n" \
+                       "('configuration.xml' and 'workpackages.xml') as well as existing 'done' files,\n" \
+                       "that stored the status of workpackages, will be replaced by a database, which\n" \
+                       "is the new internal default storage format since JUBE version 3.0.0.\n\n" \
                        "If you continue, the conversion to the database scheme will be triggered for\n"\
                        f"the benchmark directory\n\n" \
                        f"    '{benchmark_folder}'\n\n" \
