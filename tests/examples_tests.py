@@ -18,10 +18,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Superclass for testing examples"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import unittest
 import shutil
 import os
@@ -66,12 +62,12 @@ class TestCase:
                               for arg in run_args \
                               for file in [cls._xml_file, cls._yaml_file]]
 
-            #Execute all commands and save the created worpackage directories
+            #Execute all commands and save the created workpackage directories
             cls._wp_paths = {}
             for command_id, command in enumerate(cls._commands):
                 jube.main.main(command)
                 run_path = cls._get_run_path(cls, cls._bench_run_path, command_id)
-                cls._wp_paths[run_path] = cls._get_wp_pathes(cls, run_path)
+                cls._wp_paths[run_path] = cls._get_wp_paths(cls, run_path)
 
             #Save run arguments for result test
             cls._run_args = run_args
@@ -136,7 +132,7 @@ class TestCase:
             """Returns the path of the run directory for the given path and id"""
             return os.path.join(bench_run_path, f"{command_id:06}")
 
-        def _get_wp_pathes(self, run_path):
+        def _get_wp_paths(self, run_path):
             """
             Returns a dictionary with the path of the workpackage
             directory in the given path to the corresponding
@@ -232,6 +228,7 @@ if __name__ == '__main__':
     from example_tests.example_parameterspace_tests import TestParameterspaceExample
     from example_tests.example_result_creation_tests import TestResultCreationExample
     from example_tests.example_result_database_tests import TestResultDatabaseExample
+    from example_tests.example_result_figure_tests import TestResultFigureExample
     from example_tests.example_scripting_parameter_tests import TestScriptingParameterExample
     from example_tests.example_scripting_pattern_tests import TestScriptingPatternExample
     from example_tests.example_shared_tests import TestSharedExample

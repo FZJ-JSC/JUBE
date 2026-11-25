@@ -43,9 +43,9 @@ class Page(tk.Frame):
         """Open the step page for the specified step"""
         self.master.master.open_step_page(name)
 
-    def wp_clicked(self, id):
+    def wp_clicked(self, iid):
         """Open the workpackage page for the specified workpackage"""
-        self.master.master.open_wp_page(id)
+        self.master.master.open_wp_page(iid)
 
     def bind_widget(self, label, func, text):
         """Configure the command of a button"""
@@ -280,7 +280,7 @@ class MainPage(Page):
 
 class StepPage(Page):
 
-    """A page for the information of a specfic step (used sets, operations, ...)"""
+    """A page for the information of a specific step (used sets, operations, ...)"""
 
     def __init__(self, root, step, benchmark):
         super().__init__(root)
@@ -396,7 +396,7 @@ class StepPage(Page):
         self._parents_canvas.pack(anchor="center", side="left", pady=25)
         self._parents_arrow.pack(anchor="center", side="left", pady=25)
 
-        # pack the widgets for the childrens region into the layout
+        # pack the widgets for the children region into the layout
         self.plot_children()
         canvas_bbox = self._children_canvas.bbox("all")
         if canvas_bbox:
@@ -758,7 +758,7 @@ class WorkpackagePage(Page):
         self._parents_canvas.pack(anchor="center", side="left", pady=25)
         self._parents_arrow.pack(anchor="center", side="left", pady=25)
 
-        # pack the widgets for the childrens region into the layout
+        # pack the widgets for the children region into the layout
         self.plot_children()
         canvas_bbox = self._children_canvas.bbox("all")
         if canvas_bbox:
@@ -837,7 +837,7 @@ class WorkpackagePage(Page):
                 for parameter in parameter_list:
                     param_table.insert("","end",values=[parameter.name, 
                                                         parameter.value, 
-                                                        parameter.idx if parameter.idx != -1 else "", 
+                                                        parameter.idx if parameter.idx else 0, 
                                                         parameter.based_on_value,
                                                         parameter.based_on_mode, 
                                                         parameter.type, 

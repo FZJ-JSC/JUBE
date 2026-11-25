@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS Tag
     FOREIGN KEY (benchmark_id) REFERENCES Benchmark(benchmark_id)
 );
 
--- Table TagDoku
+-- Table TagDocu
 CREATE TABLE IF NOT EXISTS TagDocu
 (
     tag TEXT NOT NULL PRIMARY KEY,
@@ -420,4 +420,48 @@ CREATE TABLE IF NOT EXISTS ResultDatabaseKey
     is_primary INTEGER DEFAULT 0 NOT NULL,
     database_name TEXT NOT NULL,
     FOREIGN KEY (database_name) REFERENCES ResultDatabase(database_name) ON DELETE CASCADE
+);
+
+-- Table ResultFigure
+CREATE TABLE IF NOT EXISTS ResultFigure
+(
+    figure_name TEXT NOT NULL PRIMARY KEY,
+    title TEXT,
+    savefig TEXT,
+    showfig INTEGER DEFAULT 0,
+    filter TEXT,
+    result_id INTEGER NOT NULL,
+    nrows INTEGER DEFAULT 0,
+    ncols INTEGER DEFAULT 0,
+    FOREIGN KEY (result_id) REFERENCES Result(result_id) ON DELETE CASCADE
+);
+
+-- Table ResultFigurePlot
+CREATE TABLE IF NOT EXISTS ResultFigurePlot
+(
+    plot_id INTEGER NOT NULL PRIMARY KEY,
+    legend INTEGER DEFAULT 0,
+    xlabel TEXT,
+    ylabel TEXT,
+    xscale TEXT,
+    yscale TEXT,
+    figure_name TEXT NOT NULL,
+    FOREIGN KEY (figure_name) REFERENCES ResultFigure(figure_name) ON DELETE CASCADE
+);
+
+-- Table ResultFigurePlotData
+CREATE TABLE IF NOT EXISTS ResultFigurePlotData
+(
+    data_id INTEGER NOT NULL PRIMARY KEY,
+    x TEXT,
+    y TEXT,
+    groupby TEXT DEFAULT "",
+    plot_type TEXT,
+    label TEXT,
+    color TEXT,
+    marker TEXT,
+    linestyle TEXT,
+    sort INTEGER DEFAULT 0,
+    plot_id TEXT NOT NULL,
+    FOREIGN KEY (plot_id) REFERENCES ResultFigurePlot(plot_id) ON DELETE CASCADE
 );

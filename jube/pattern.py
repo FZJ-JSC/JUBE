@@ -17,10 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Patternset definition"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import jube.parameter
 
 LOGGER = jube.log.get_logger(__name__)
@@ -311,9 +307,9 @@ def get_jube_pattern():
     patternset.add_pattern(
         Pattern("jube_pat_nfp",
                 r"(?:[+-]?(?:\d*\.?\d+(?:[eE][-+]?\d+)?|\d+\.))"))
-    # Pattern for word (all noblank characters)
+    # Pattern for word (all no blank characters)
     patternset.add_pattern(Pattern("jube_pat_wrd", r"(\S+)"))
-    # Pattern for word (all noblank characters), no ()
+    # Pattern for word (all no blank characters), no ()
     patternset.add_pattern(Pattern("jube_pat_nwrd", r"(?:\S+)"))
     # Pattern for blank space (variable length)
     patternset.add_pattern(Pattern("jube_pat_bl", r"(?:\s+)"))

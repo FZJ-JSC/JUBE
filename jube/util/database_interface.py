@@ -17,10 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Database Interface"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import jube.log
 import os
 import sqlite3
@@ -37,7 +33,7 @@ class Database_Interface(object):
         self._name = name
 
     def connect(self):
-        """Create the database connection to execute querys"""
+        """Create the database connection to execute queries"""
         self._connection = sqlite3.connect(self._name)
         self._connection.isolation_level = None
         self._cursor = self._connection.cursor()

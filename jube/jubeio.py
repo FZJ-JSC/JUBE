@@ -17,10 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Basic I/O module"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import xml.etree.ElementTree as ET
 import os
 from jube.util.util import Queue
@@ -38,6 +34,7 @@ import jube.conf
 import jube.result_types.syslog
 import jube.result_types.table
 import jube.result_types.database
+import jube.result_types.figure
 import jube.util.yaml_converter
 import jube.util.database_interface
 import sys
@@ -46,6 +43,7 @@ import copy
 import hashlib
 import jube.log
 from jube.util.version import StrictVersion
+import ast
 
 LOGGER = jube.log.get_logger(__name__)
 
@@ -67,11 +65,6 @@ class Parser(object):
         self._force = force
         self._strict = strict
         self._command_name = command_name # run, continue, analyse, ...
-        self._file_handle = None
-
-    def __del__(self):
-        if self._file_handle is not None:
-            self._file_handle.close()
 
     @property
     def file_path_ref(self):
@@ -100,10 +93,7 @@ class Parser(object):
                        "to database. This automatic conversion will " + \
                        "be removed in one of the next releases. " + \
                        "Continue? (y/n):"
-            try:
-                inp = raw_input(info_str)
-            except NameError:
-                inp = input(info_str)
+            inp = input(info_str)
             if not inp.startswith("y"):
                 return None
             benchmark = self.benchmarks_from_xml(check_tags=True)[0]
@@ -135,14 +125,13 @@ class Parser(object):
         LOGGER.debug("Parsing {0}".format(self._filename))
         
         benchmark_id, name, comment, outpath, version, file_path_ref = \
-            db.select("Benchmark", None, "")[0]
+            db.select("Benchmark")[0]
         tags = db.select("Tag", ["value"], f"benchmark_id='{benchmark_id}'")
         tags = set(tag for tag, in tags)
         tag_docu = db.select("TagDocu", ["tag", "description"], f"benchmark_id='{benchmark_id}'")
         docu_dict = dict()
-        for docu in tag_docu:
-            name, description = docu
-            docu_dict[name] = description
+        for tag_name, description in tag_docu:
+            docu_dict[tag_name] = description
         comment, outpath, file_path_ref = self._evaluate_benchmark_attributes(comment, outpath, file_path_ref)
         
         parametersets = self._extract_parametersets_from_database(db, benchmark_id)
@@ -153,7 +142,7 @@ class Parser(object):
         analyser = self._extract_analysers_from_database(db, benchmark_id)
         results, results_order = self._extract_results_from_database(db, benchmark_id)
 
-        benchmark = jube.benchmark.Benchmark(name.strip(), outpath,
+        benchmark = jube.benchmark.Benchmark(name, outpath,
                                               parametersets, substitutesets,
                                               filesets, patternsets, steps,
                                               analyser, results, results_order,
@@ -190,9 +179,8 @@ class Parser(object):
                              .format(sys.getfilesystemencoding(), str(uee)))
 
         # Check input file version
-        version = tree.getroot().get("version")
+        version = Parser._get_attr(tree.getroot(),"version")
         if (version is not None) and (not self._force):
-            version = version.strip()
             if StrictVersion(version) > StrictVersion(jube.conf.JUBE_VERSION):
                 if self._strict:
                     error_str = ("Benchmark file \"{0}\" was created using " +
@@ -210,10 +198,7 @@ class Parser(object):
                                 "\nContinue? (y/n):").format(
                                     self._filename, version,
                                     jube.conf.JUBE_VERSION)
-                    try:
-                        inp = raw_input(info_str)
-                    except NameError:
-                        inp = input(info_str)
+                    inp = input(info_str)
                     if not inp.startswith("y"):
                         return None, list(), list()
 
@@ -294,7 +279,7 @@ class Parser(object):
         for element in tree.getroot():
             Parser._check_tag(element, valid_tags)
 
-        # Check for remaing <include> tags
+        # Check for remaining <include> tags
         node = jube.util.util.get_tree_element(tree.getroot(),
                                                 tag_path="include")
                                                 
@@ -339,7 +324,12 @@ class Parser(object):
     @staticmethod
     def _check_valid_tags(element, tags):
         """Check if element contains only valid tags"""
-        return jube.util.util.valid_tags(element.get("tag"), tags)
+        return jube.util.util.valid_tags(Parser._get_attr(element,"tag"), tags)
+
+    @staticmethod
+    def _get_attr(elem, key, default=None, strip = True):
+        v = elem.get(key, default)
+        return v.strip() if strip and isinstance(v, str) else v
 
     @staticmethod
     def _remove_invalid_tags(etree, tags):
@@ -362,7 +352,7 @@ class Parser(object):
             if ((child.tag == "include") and
                     Parser._check_valid_tags(child, self._tags)):
                 filename = Parser._attribute_from_element(child, "from")
-                path = child.get("path", ".")
+                path = Parser._get_attr(child, "path", ".")
                 if path == "":
                     path = "."
                 try:
@@ -400,7 +390,7 @@ class Parser(object):
         uses = jube.util.util.get_tree_elements(benchmark_etree, "use")
         files = dict()
         for use in uses:
-            from_str = use.get("from", "").strip()
+            from_str = Parser._get_attr(use, "from", "")
             if (use.text is not None) and (use.text.strip() != "") and \
                (from_str != ""):
                 hash_val = hashlib.md5(from_str.encode()).hexdigest()
@@ -423,12 +413,7 @@ class Parser(object):
                         files[hash_val].add((filename, name))
 
                 # Replace set-name with an internal one
-                new_use_str = ""
-                for name in set_names:
-                    if len(new_use_str) > 0:
-                        new_use_str += jube.conf.DEFAULT_SEPARATOR
-                    new_use_str += "jube_{0}_{1}".format(hash_val, name)
-                use.text = new_use_str
+                use.text = jube.conf.DEFAULT_SEPARATOR.join(["jube_{0}_{1}".format(hash_val, name) for name in set_names])
 
         # Create new xml elements
         for fileid in files:
@@ -442,14 +427,14 @@ class Parser(object):
                     set_type, fileid, name))
 
     def _find_include_file(self, filename):
-        """Search for filename in include-pathes and return resulting path"""
+        """Search for filename in include-paths and return resulting path"""
         for path in self._include_path:
             file_path = os.path.join(path, filename)
             if os.path.exists(file_path):
                 break
         else:
             raise ValueError(("\"{0}\" not found in possible " +
-                              "include pathes").format(filename))
+                              "include paths").format(filename))
         return file_path
 
     def _find_set_type(self, filename, name):
@@ -525,8 +510,7 @@ class Parser(object):
         if benchmark_etree is None:
             raise ValueError("benchmark-tag not found in \"{0}\"".format(
                 self._filename))
-        name = Parser._attribute_from_element(benchmark_etree,
-                                              "name").strip()
+        name = Parser._attribute_from_element(benchmark_etree,"name")
         comment_element = benchmark_etree.find("comment")
         if comment_element is not None:
             comment = comment_element.text
@@ -617,7 +601,7 @@ class Parser(object):
             raise IOError("Workpackage database file not found: \"{0}\""
                           .format(self._filename))
         # Get all available workpackages
-        workpackages = db.select("Workpackage", None, "")
+        workpackages = db.select("Workpackage")
         max_id = -1
         for workpackage in workpackages:
             workpackage_id, iteration, cycle, step_name, status, done_time = workpackage
@@ -630,14 +614,14 @@ class Parser(object):
             parameter_names = []
             parameters = db.select("SelectedParameter", None, f"workpackage_id='{workpackage_id}'")
             for parameter in parameters:
-                id, workpackage_id, selected, idx = parameter
-                id, name, type, export, unit, mode, separator, update_mode, \
+                iid, workpackage_id, selected, idx = parameter
+                iid, name, datatype, export, unit, mode, separator, update_mode, \
                     duplicate, value, parameterset_name = \
-                    db.select("Parameter", None, f"parameter_id='{id}'")[0]
+                    db.select("Parameter", None, f"parameter_id='{iid}'")[0]
                 parameter_names.append(name)
                 parameter = jube.parameter.Parameter.create_parameter(
-                    name, value, separator, type, selected,
-                    mode, export, update_mode=update_mode, idx=idx,
+                    name, value, separator, datatype, selected,
+                    mode, unit, export, update_mode=update_mode, idx=idx,
                     eval_helper=None, fixed=False, duplicate=duplicate)
                 parameterset.add_parameter(parameter)
 
@@ -767,12 +751,11 @@ class Parser(object):
             env_name, value, env = db.select("Environment", None, f"environment_name='{env_name}'")[0]
             if env:
                 if value is not None:
-                    set_env[env_name] = value.strip()
-                    if (set_env[env_name][0] == "'") or \
-                                ((set_env[env_name][0] == "u") and
-                                 (set_env[env_name][1] == "'")) and \
-                               (set_env[env_name][-1] == "'"):
-                                set_env[env_name] = eval(set_env[env_name])
+                    set_env[env_name] = value
+                    if ((set_env[env_name][0] == "'") or \
+                            ((set_env[env_name][0] == "u") and (set_env[env_name][1] == "'"))) and \
+                            (set_env[env_name][-1] == "'"):
+                        set_env[env_name] = ast.literal_eval(set_env[env_name])
             else:
                 unset_env.append(env_name)
         return set_env, unset_env
@@ -963,8 +946,8 @@ class Parser(object):
         workpackage_id = int(Parser._attribute_from_element(
             workpackage_etree, "id"))
         step_etree = workpackage_etree.find("step")
-        iteration = int(step_etree.get("iteration", "0").strip())
-        cycle = int(step_etree.get("cycle", "0").strip())
+        iteration = int(Parser._get_attr(step_etree, "iteration", "0"))
+        cycle = int(Parser._get_attr(step_etree, "cycle", "0"))
         step_name = step_etree.text.strip()
         parameterset_etree = workpackage_etree.find("parameterset")
         if parameterset_etree is not None:
@@ -1001,7 +984,7 @@ class Parser(object):
                             ((set_env[env_name][0] == "u") and
                              (set_env[env_name][1] == "'")) and \
                            (set_env[env_name][-1] == "'"):
-                            set_env[env_name] = eval(set_env[env_name])
+                            set_env[env_name] = ast.literal_eval(set_env[env_name])
                 elif env_etree.tag == "nonenv":
                     unset_env.append(env_name)
         return (workpackage_id, step_name, parameterset, parents,
@@ -1009,7 +992,7 @@ class Parser(object):
 
     @staticmethod
     def _extract_selection(selection_etree):
-        """Extract selction information from etree
+        """Extract selection information from etree
 
         Return names of benchmarks and tags (set([only,...]),set([not,...]),
         set([tag, ...]))
@@ -1035,12 +1018,12 @@ class Parser(object):
         return only_bench, not_bench, tags
 
     def _extract_include_path(self, include_path_etree):
-        """Extract include-path pathes from etree"""
+        """Extract include-path paths from etree"""
         LOGGER.debug("  Parsing <include-path>")
         valid_tags = ["path"]
-        pathes = []
+        paths = []
         if (include_path_etree.text) and len(include_path_etree.text.strip()) > 0:
-            pathes.append(include_path_etree.text.strip())
+            paths.append(include_path_etree.text.strip())
         for element in include_path_etree:
             # Skip include tags that have not yet been replaced to allow include
             if element.tag == "include":
@@ -1052,8 +1035,8 @@ class Parser(object):
             path = path.strip()
             if len(path) == 0:
                 raise ValueError("Empty \"<path>\" found")
-            pathes.append(path)
-        for path in pathes:
+            paths.append(path)
+        for path in paths:
             path = os.path.expandvars(os.path.expanduser(path))
             path = os.path.join(self.file_path_ref, path)
             self._include_path += [path]
@@ -1075,10 +1058,11 @@ class Parser(object):
         Check for given check_tags in the tree and check
         if required tags are set.
         """
+        xml_check_tags = tree.findall("check_tags")
         check_tags = ""
-        for element in tree.findall("check_tags"):
+        for element in xml_check_tags:
             check_tags += "(" + element.text + ")"
-            if element != tree.findall("check_tags")[-1]:
+            if element != xml_check_tags[-1]:
                 check_tags += " + "
 
         if check_tags != "":
@@ -1090,24 +1074,24 @@ class Parser(object):
 
     def _extract_tags(self, tree, check_tags=True):
         """
-        Extract tag documentation from tree and controll check_tags.
+        Extract tag documentation from tree and control check_tags.
         Returns the tags with documentation found as dictionary.
         """
         valid_tags = ["tag", "check_tags"]
         tags = dict()
         forced = False
         for tags_tree in tree.findall("tags"):
-            # controll check tags
+            # control check tags
             if check_tags:
                 self._control_check_tags(tags_tree)
 
-            forced = tags_tree.get("forced", "false").strip().lower() == "true" or forced
+            forced = Parser._get_attr(tags_tree, "forced", "false").lower() == "true" or forced
 
             # find tag documentation
             for element in tags_tree:
                 Parser._check_tag(element, valid_tags)
                 if element.tag == "tag" and element.text is not None:
-                    tag_name = Parser._attribute_from_element(element, "name").strip()
+                    tag_name = Parser._attribute_from_element(element, "name")
                     tag_docu = element.text.strip()
                     if tag_docu != "":
                         tags[tag_name] = tag_docu
@@ -1115,7 +1099,7 @@ class Parser(object):
                         raise ValueError("The following tag description is empty: {0}"
                                          .format(tag_name))
                 elif element.tag == "tag" and element.text is None:
-                    tag_name = Parser._attribute_from_element(element, "name").strip()
+                    tag_name = Parser._attribute_from_element(element, "name")
                     raise ValueError("The following tag description is empty: {0}"
                                      .format(tag_name))
 
@@ -1170,7 +1154,7 @@ class Parser(object):
         Return a benchmark
         """
         name = \
-            Parser._attribute_from_element(benchmark_etree, "name").strip()
+            Parser._attribute_from_element(benchmark_etree, "name")
 
         valid_tags = ["parameterset", "substituteset", "fileset", "step",
                       "comment", "patternset", "analyzer", "analyser",
@@ -1188,7 +1172,7 @@ class Parser(object):
         comment = re.sub(r"\s+", " ", comment).strip()
         if self._outpath is None:
             outpath = Parser._attribute_from_element(benchmark_etree,
-                                                    "outpath").strip()
+                                                    "outpath")
             outpath = os.path.expandvars(os.path.expanduser(outpath))
             # Add position of user to outpath
             outpath = os.path.normpath(os.path.join(self.file_path_ref, outpath))
@@ -1196,7 +1180,7 @@ class Parser(object):
         else:
             outpath = self._outpath
 
-        file_path_ref = benchmark_etree.get("file_path_ref")
+        file_path_ref = Parser._get_attr(benchmark_etree, "file_path_ref", ".")
 
         # Combine global and local sets
         parametersets = \
@@ -1227,12 +1211,8 @@ class Parser(object):
         results, results_order = self._extract_results(benchmark_etree)
 
         # File path reference for relative file location
-        if file_path_ref is not None:
-            file_path_ref = file_path_ref.strip()
-            file_path_ref = \
+        file_path_ref = \
                 os.path.expandvars(os.path.expanduser(file_path_ref))
-        else:
-            file_path_ref = "."
 
         # Add position of user to file_path_ref
         file_path_ref = \
@@ -1279,12 +1259,10 @@ class Parser(object):
                 do_log_file = None
             if do_log_file in ["True", "true"]:
                 do_log_file = jube.conf.DO_LOG_FILENAME
-            if shared is not None:
-                shared = shared.strip()
-                if shared == "":
-                    raise ValueError("Empty \"shared\" attribute in " +
+            if shared == "":
+                raise ValueError("Empty \"shared\" attribute in " +
                                  "<step> found.")
-            step = jube.step.Step(name.strip(), depend, iterations, work_dir,
+            step = jube.step.Step(name, depend, iterations, work_dir,
                                shared, export, max_async, active, suffix,
                                cycles, procs, do_log_file)
             # Extract related operations
@@ -1305,14 +1283,14 @@ class Parser(object):
         ops = []
         ops_attributes = db.select("Operation", None, f"step_name='{step_name}'")
         for op_attributes in ops_attributes:
-            id, do, error_fn, async_fn, stdout_fn, \
+            iid, do, error_fn, async_fn, stdout_fn, \
                 stderr_fn, break_fn, active, shared, \
                 work_dir, step_name = op_attributes
             active = str(active).lower()
             shared = bool(shared)
             operation = jube.step.Operation(do, async_fn, stdout_fn, stderr_fn,
                                              active, shared, work_dir, break_fn,
-                                             error_fn, id)
+                                             error_fn, iid)
             ops.append(operation)
         return ops
 
@@ -1355,31 +1333,26 @@ class Parser(object):
         """
         valid_tags = ["use", "do"]
 
-        name = Parser._attribute_from_element(etree_step, "name").strip()
+        name = Parser._attribute_from_element(etree_step, "name")
         LOGGER.debug("  Parsing <step name=\"{0}\">".format(name))
-        tmp = etree_step.get("depend", "").strip()
-        iterations = int(etree_step.get("iterations", "1").strip())
-        alt_work_dir = etree_step.get("work_dir")
-        if alt_work_dir is not None:
-            alt_work_dir = alt_work_dir.strip()
-        export = etree_step.get("export", "false").strip().lower() == "true"
-        max_wps = etree_step.get("max_async", "0").strip()
-        active = etree_step.get("active", "true").strip()
-        suffix = etree_step.get("suffix", "").strip()
-        cycles = int(etree_step.get("cycles", "1").strip())
-        procs = int(etree_step.get("procs", "1").strip())
-        do_log_file = etree_step.get("do_log_file", "None").strip()
+        tmp = Parser._get_attr(etree_step, "depend", "")
+        iterations = int(Parser._get_attr(etree_step, "iterations", "1"))
+        alt_work_dir = Parser._get_attr(etree_step,"work_dir")
+        export = Parser._get_attr(etree_step, "export", "false").lower() == "true"
+        max_wps = Parser._get_attr(etree_step, "max_async", "0")
+        active = Parser._get_attr(etree_step, "active", "true")
+        suffix = Parser._get_attr(etree_step, "suffix", "")
+        cycles = int(Parser._get_attr(etree_step, "cycles", "1"))
+        procs = int(Parser._get_attr(etree_step, "procs", "1"))
+        do_log_file = Parser._get_attr(etree_step, "do_log_file", "None")
         do_log_file = None if do_log_file == "None" else do_log_file
         do_log_file = None if do_log_file == "False" else do_log_file
         do_log_file = None if do_log_file == "false" else do_log_file
         do_log_file = jube.conf.DO_LOG_FILENAME if do_log_file == "True" else do_log_file
         do_log_file = jube.conf.DO_LOG_FILENAME if do_log_file == "true" else do_log_file
-        shared_name = etree_step.get("shared")
-        if shared_name is not None:
-            shared_name = shared_name.strip()
-            if shared_name == "":
-                raise ValueError("Empty \"shared\" attribute in " +
-                                 "<step> found.")
+        shared_name = Parser._get_attr(etree_step, "shared")
+        if shared_name == "":
+            raise ValueError("Empty \"shared\" attribute in <step> found.")
         depend = set(val.strip() for val in
                      tmp.split(jube.conf.DEFAULT_SEPARATOR) if val.strip())
 
@@ -1389,26 +1362,14 @@ class Parser(object):
         for element in etree_step:
             Parser._check_tag(element, valid_tags)
             if element.tag == "do":
-                async_filename = element.get("done_file")
-                if async_filename is not None:
-                    async_filename = async_filename.strip()
-                error_filename = element.get("error_file")
-                if error_filename is not None:
-                    error_filename = error_filename.strip()
-                break_filename = element.get("break_file")
-                if break_filename is not None:
-                    break_filename = break_filename.strip()
-                stdout_filename = element.get("stdout")
-                if stdout_filename is not None:
-                    stdout_filename = stdout_filename.strip()
-                stderr_filename = element.get("stderr")
-                if stderr_filename is not None:
-                    stderr_filename = stderr_filename.strip()
-                active = element.get("active", "true").strip()
-                shared_str = element.get("shared", "false").strip()
-                alt_work_dir = element.get("work_dir")
-                if alt_work_dir is not None:
-                    alt_work_dir = alt_work_dir.strip()
+                async_filename = Parser._get_attr(element, "done_file")
+                error_filename = Parser._get_attr(element, "error_file")
+                break_filename = Parser._get_attr(element, "break_file")
+                stdout_filename = Parser._get_attr(element, "stdout")
+                stderr_filename = Parser._get_attr(element, "stderr")
+                active = Parser._get_attr(element, "active", "true")
+                shared_str = Parser._get_attr(element, "shared", "false")
+                alt_work_dir = Parser._get_attr(element, "work_dir")
                 if shared_str.lower() == "true":
                     if shared_name is None:
                         raise ValueError("<do shared=\"true\"> only allowed "
@@ -1418,7 +1379,7 @@ class Parser(object):
                         raise ValueError("<do shared=\"true\"> not allowed " +
                                          "inside a parallel <step>")
                     shared = True
-                elif shared_str == "false":
+                elif shared_str.lower() == "false":
                     shared = False
                 else:
                     raise ValueError("shared=\"{0}\" not allowed. Must be " +
@@ -1466,13 +1427,13 @@ class Parser(object):
         file_objects = []
         files = db.select("AnalyseFile", ["analysefile_id", "path"], f"analyser_name='{analyser_name}'")
         for file in files:
-            id, path = file
+            iid, path = file
             file_obj = jube.analyser.Analyser.AnalyseFile(path)
-            uses = db.select("AnalyseFilePattern", ["patternset_name"], f"analysefile_id='{id}'")
+            uses = db.select("AnalyseFilePattern", ["patternset_name"], f"analysefile_id='{iid}'")
             uses = [use for use, in uses]
             file_obj.add_uses(uses)
-            steps = db.select("AnalyseStep", ["step_name"], f"analysefile_id='{id}'")[0][0]
-            file_objects.append((file_obj, steps))
+            step = db.select("AnalyseStep", ["step_name"], f"analysefile_id='{iid}'")[0][0]
+            file_objects.append((file_obj, step))
         return file_objects
 
     @staticmethod
@@ -1492,17 +1453,15 @@ class Parser(object):
     def _extract_analyser(etree_analyser):
         """Extract an analyser from etree"""
         valid_tags = ["use", "analyse"]
-        name = Parser._attribute_from_element(etree_analyser,
-                                              "name").strip()
+        name = Parser._attribute_from_element(etree_analyser,"name")
         reduce_iteration = \
-            etree_analyser.get("reduce", "true").strip().lower() == "true"
+            Parser._get_attr(etree_analyser, "reduce", "true").lower() == "true"
         analyser = jube.analyser.Analyser(name, reduce_iteration)
         LOGGER.debug("  Parsing <analyser name=\"{0}\">".format(name))
         for element in etree_analyser:
             Parser._check_tag(element, valid_tags)
             if element.tag == "analyse":
-                step_name = Parser._attribute_from_element(element,
-                                                           "step").strip()
+                step_name = Parser._attribute_from_element(element,"step")
                 # If there are no files, just add a dummy element to the list
                 if len(element) == 0:
                     analyser.add_analyse(step_name, None)
@@ -1511,7 +1470,7 @@ class Parser(object):
                             (file_etree.text.strip() == ""):
                         raise ValueError("Empty <file> found")
                     else:
-                        use_text = file_etree.get("use")
+                        use_text = Parser._get_attr(file_etree, "use")
                         if use_text is not None:
                             use_names = \
                                 [use_name.strip() for use_name in
@@ -1534,9 +1493,9 @@ class Parser(object):
         results_order = list()
         results_attributes = db.select("Result", ["result_id", "result_dir"], f"benchmark_id='{benchmark_id}'")
         for result_attributes in results_attributes:
-            id, result_dir = result_attributes
-            result = self._extract_subresult_from_database(db, id, result_dir)
-            uses = db.select("ResultAnalyser", ["analyser_name"], f"result_id='{id}'")
+            iid, result_dir = result_attributes
+            result = self._extract_subresult_from_database(db, iid, result_dir)
+            uses = db.select("ResultAnalyser", ["analyser_name"], f"result_id='{iid}'")
             uses = [use for use, in uses]
             result.add_uses(uses)
             results[result.name] = result
@@ -1544,46 +1503,73 @@ class Parser(object):
         return results, results_order
 
     def _extract_subresult_from_database(self, db, result_id, result_dir):
-        """Extract all tables, databases and syslogs from database"""
+        """Extract all tables, databases, syslogs and figures from database"""
         # Extract table results
         tables = db.select("ResultTable", None, f"result_id='{result_id}'")
         for table in tables:
-            name, style, separator, filter, transpose, sort, result_id = table
+            name, style, separator, res_filter, transpose, sort, result_id = table
             transpose = bool(transpose)
             sort_names = [] if sort == None else sort.split(jube.conf.DEFAULT_SEPARATOR)
             result = jube.result_types.table.Table(name, style, separator,
-                                                   sort_names, transpose, filter)
+                                                   sort_names, transpose, res_filter)
             result.result_dir = result_dir
             columns = db.select("ResultTableColumn", None, f"table_name='{name}'")
             for column in columns:
-                id, column_name, title, format, colw, name = column
-                result.add_column(column_name, colw, format, title)
+                iid, column_name, title, data_format, colw, name = column
+                result.add_column(column_name, colw, data_format, title)
             return result
         # Extract database results
         databases = db.select("ResultDatabase", None, f"result_id='{result_id}'")
         for database in databases:
-            name, filter, file, result_id = database
+            name, res_filter, file, result_id = database
             primekeys = db.select("ResultDatabaseKey", ["databasekey_name"],
-                                  f"database_name='{name} AND is_primary=1'")
+                                  f"database_name='{name}' AND is_primary=1")
             primekeys = [key for key, in primekeys]
-            result = jube.result_types.database.Database(name, filter, primekeys, file)
+            result = jube.result_types.database.Database(name, res_filter, primekeys, file)
             result.result_dir = result_dir
             keys = db.select("ResultDatabaseKey", None, f"database_name='{name}'")
             for key in keys:
-                id, key_name, title, format, is_primary, name = key
-                result.add_key(key_name, format, title)
+                iid, key_name, title, data_format, is_primary, name = key
+                result.add_key(key_name, data_format, title)
             return result
         # Extract syslog results
         syslogs = db.select("ResultSyslog", None, f"result_id='{result_id}'")
         for syslog in syslogs:
-            name, address, format, filter, host, port, sort, result_id = syslog
+            name, address, sys_format, res_filter, host, port, sort, result_id = syslog
             sort_names = [] if sort == None else sort.split(jube.conf.DEFAULT_SEPARATOR)
             result = jube.result_types.syslog.SysloggedResult(
-                name, address, host, port, format, sort_names, filter)
+                name, address, host, port, sys_format, sort_names, res_filter)
             keys = db.select("ResultSyslogKey", None, f"syslog_name='{name}'")
             for key in keys:
-                id, key_name, format, title, syslog_name = key
-                result.add_key(key_name, format, title)
+                iid, key_name, data_format, title, syslog_name = key
+                result.add_key(key_name, data_format, title)
+            return result
+        # Extract figure results
+        figures = db.select("ResultFigure", None, f"result_id='{result_id}'")
+        for figure in figures:
+            name, title, savefig, showfig, filter, result_id, nrows, ncols= figure
+            showfig = bool(showfig)
+            result = jube.result_types.figure.Figure(name, showfig, savefig, title, filter, nrows, ncols)
+
+            plots = db.select("ResultFigurePlot", None, f"figure_name='{name}'")
+            for plot in plots:
+                iid, legend, xlabel, ylabel, xscale, yscale, figure_name = plot
+                legend = bool(legend)
+                
+                db_data = db.select("ResultFigurePlotData", None, f"plot_id='{iid}'")
+                plot_data = list()
+                for data in db_data:
+                    data_id, x, y, groupby, plot_type, label, color, marker, linestyle, sort_data, plot_id = data
+                    groupby = [g.strip() for g in groupby.split(jube.conf.DEFAULT_SEPARATOR) if g.strip() != ""]
+                    result.add_key(x)
+                    result.add_key(y)
+                    for group in groupby:
+                        result.add_key(group)
+                    plot_data.append({'x': x, 'y': y, 'type': plot_type, 
+                                    'groupby': groupby, 'label': label,
+                                    'color': color, 'marker': marker,
+                                    'linestyle': linestyle, 'sort': bool(sort_data)})
+                result.add_plot(plot_data, legend, xlabel, ylabel, xscale, yscale)
             return result
 
     @staticmethod
@@ -1591,12 +1577,12 @@ class Parser(object):
         """Extract all results from etree"""
         results = dict()
         results_order = list()
-        valid_tags = ["use", "table", "syslog", "database"]
+        valid_tags = ["use", "table", "syslog", "database", "figure"]
         for result_etree in etree.findall("result"):
-            result_dir = result_etree.get("result_dir")
+            result_dir = Parser._get_attr(result_etree, "result_dir")
             if result_dir is not None:
                 result_dir = \
-                    os.path.expandvars(os.path.expanduser(result_dir.strip()))
+                    os.path.expandvars(os.path.expanduser(result_dir))
             sub_results = dict()
             uses = list()
             for element in result_etree:
@@ -1611,7 +1597,10 @@ class Parser(object):
                 elif element.tag == "database":
                     result = Parser._extract_database(element)
                     result.result_dir = result_dir
-                if element.tag in ["table", "syslog", "database"]:
+                elif element.tag == "figure":
+                    result = Parser._extract_figure(element)
+                    result.result_dir = result_dir
+                if element.tag in ["table", "syslog", "database", "figure"]:
                     if result.name in sub_results:
                         raise ValueError(
                             ("Result name \"{0}\" is used " +
@@ -1636,26 +1625,20 @@ class Parser(object):
     @staticmethod
     def _extract_table(etree_table):
         """Extract a table from etree"""
-        name = Parser._attribute_from_element(etree_table, "name").strip()
+        name = Parser._attribute_from_element(etree_table, "name")
         separator = \
-            etree_table.get("separator", jube.conf.DEFAULT_SEPARATOR)
-        style = etree_table.get("style", "csv").strip()
+            Parser._get_attr(etree_table, "separator", jube.conf.DEFAULT_SEPARATOR, False)
+        style = Parser._get_attr(etree_table, "style", "csv")
         if style not in ["csv", "pretty", "aligned"]:
             raise ValueError("Not allowed style-type \"{0}\" "
                              "in <table name=\"{1}\">".format(style, name))
-        sort_names = etree_table.get("sort", "").split(
+        sort_names = Parser._get_attr(etree_table, "sort", "").split(
             jube.conf.DEFAULT_SEPARATOR)
         sort_names = [sort_name.strip() for sort_name in sort_names]
         sort_names = [
             sort_name for sort_name in sort_names if len(sort_name) > 0]
-        transpose = etree_table.get("transpose")
-        if transpose is not None:
-            transpose = transpose.strip().lower() == "true"
-        else:
-            transpose = False
-        res_filter = etree_table.get("filter")
-        if res_filter is not None:
-            res_filter = res_filter.strip()
+        transpose = Parser._get_attr(etree_table, "transpose","false").lower() == "true"
+        res_filter = Parser._get_attr(etree_table, "filter")
         table = jube.result_types.table.Table(name, style, separator,
                                                sort_names, transpose,
                                                res_filter)
@@ -1667,29 +1650,25 @@ class Parser(object):
             column_name = column_name.strip()
             if column_name == "":
                 raise ValueError("Empty <column> not allowed")
-            colw = element.get("colw")
+            colw = Parser._get_attr(element, "colw")
             if colw is not None:
                 colw = int(colw)
-            title = element.get("title")
-            format_string = element.get("format")
-            if format_string is not None:
-                format_string = format_string.strip()
+            title = Parser._get_attr(element, "title")
+            format_string = Parser._get_attr(element, "format")
             table.add_column(column_name, colw, format_string, title)
         return table
 
     @staticmethod
     def _extract_database(etree_database):
         """Extract a database result infos from etree"""
-        name = Parser._attribute_from_element(etree_database, "name").strip()
-        res_filter = etree_database.get("filter")
-        if res_filter is not None:
-            res_filter = res_filter.strip()
-        primekeys = etree_database.get("primekeys", "")
+        name = Parser._attribute_from_element(etree_database, "name")
+        res_filter = Parser._get_attr(etree_database, "filter")
+        primekeys = Parser._get_attr(etree_database, "primekeys", "")
         primekeys = primekeys.replace('[', '').replace(']', '').replace(
             "'", '').split(jube.conf.DEFAULT_SEPARATOR)
         primekeys = [primekey.strip() for primekey in primekeys]
         primekeys = [primekey for primekey in primekeys if len(primekey) > 0]
-        db_file = etree_database.get("file")
+        db_file = Parser._get_attr(etree_database, "file")
         database = jube.result_types.database.Database(
             name, res_filter, primekeys, db_file)
         for element in etree_database:
@@ -1700,44 +1679,101 @@ class Parser(object):
             key_name = key_name.strip()
             if key_name == "":
                 raise ValueError("Empty <key> not allowed")
-            title = element.get("title")
-            format_string = element.get("format")
-            if format_string is not None:
-                format_string = format_string.strip()
-            primekey = element.get("primekey")
-            if primekey is not None:
-                primekey = primekey.strip().lower() == "true"
-            else:
-                primekey = False
+            title = Parser._get_attr(element, "title")
+            format_string = Parser._get_attr(element, "format")
+            primekey = Parser._get_attr(element, "primekey","false").lower() == "true"
             database.add_key(key_name, format_string, title, primekey)
         return database
 
     @staticmethod
+    def _extract_figure(etree_figure):
+        """Extract a figure from etree"""
+        valid_scale_types = ["linear", "log", "logit", "symlog"]
+        valid_plot_types = ["line", "scatter", "bar", "stem", "step"]
+
+        name = Parser._attribute_from_element(etree_figure, "name")
+        showfig = Parser._get_attr(etree_figure,"showfig", "true").lower()
+        if showfig not in ["true", "false"]:
+            raise ValueError("Supported values for <figure showfig>: true, false")
+        showfig = showfig == "true"
+        savefig = Parser._get_attr(etree_figure,"savefig")
+        title = Parser._get_attr(etree_figure,"title", "")
+        res_filter = Parser._get_attr(etree_figure,"filter")
+        nrows = int(Parser._get_attr(etree_figure,"nrows", "0"))
+        if nrows < 0:
+            nrows = 0
+        ncols = int(Parser._get_attr(etree_figure,"ncols", "0"))
+        if ncols < 0:
+            nrows = 0
+
+        figure = jube.result_types.figure.Figure(name, showfig, savefig, title, res_filter, nrows, ncols)
+
+        for etree_plot in etree_figure:
+            Parser._check_tag(etree_plot, ["plot"])
+            legend = Parser._get_attr(etree_plot,"legend", "false").lower()
+            if legend not in ["true", "false"]:
+                raise ValueError("Supported values for <figure legend>: true, false")
+            legend = legend == "true"
+            xlabel = Parser._get_attr(etree_plot,"xlabel", "")
+            ylabel = Parser._get_attr(etree_plot,"ylabel", "")
+            xscale = Parser._get_attr(etree_plot,"xscale","")
+            if xscale not in valid_scale_types and xscale !="":
+                raise ValueError("Supported values for <plot xscale>: {}"
+                                    .format(", ".join(valid_scale_types)))
+            yscale = Parser._get_attr(etree_plot,"yscale","")
+            if yscale not in valid_scale_types and xscale !="":
+                raise ValueError("Supported values for <plot yscale>: {}"
+                                    .format(", ".join(valid_scale_types)))
+
+            plot_data = list()
+            for etree_data in etree_plot:
+                Parser._check_tag(etree_data, ["data"])
+                x = Parser._attribute_from_element(etree_data, "x")
+                y = Parser._attribute_from_element(etree_data, "y")
+                groupby = Parser._get_attr(etree_data,"groupby", "").split(jube.conf.DEFAULT_SEPARATOR)
+                groupby = [g.strip() for g in groupby if g.strip() != ""]
+                data_type = Parser._get_attr(etree_data,"type", "line")
+                if data_type not in valid_plot_types:
+                    raise ValueError("Supported values for <data type>: {}"
+                                     .format(", ".join(valid_plot_types)))
+                label = Parser._get_attr(etree_data,"label", "")
+                color = Parser._get_attr(etree_data,"color", "")
+                marker = Parser._get_attr(etree_data,"marker", "")
+                linestyle = Parser._get_attr(etree_data,"linestyle", "")
+                sort_data = Parser._get_attr(etree_data,"sort", "false").lower()
+                if sort_data not in ["true", "false"]:
+                    raise ValueError("Supported values for <data sort_data>: true, false")
+                sort_data = sort_data == "true"
+
+                figure.add_key(x)
+                figure.add_key(y)
+                for group in groupby:
+                    figure.add_key(group)
+                plot_data.append({'x': x, 'y': y, 'type': data_type, 
+                                  'groupby': groupby, 'label': label,
+                                  'color': color, 'marker': marker,
+                                  'linestyle': linestyle, 'sort': sort_data})
+            figure.add_plot(plot_data, legend, xlabel, ylabel, xscale, yscale)
+        return figure
+
+    @staticmethod
     def _extract_syslog(etree_syslog):
         """Extract requires syslog information from etree."""
-        name = Parser._attribute_from_element(etree_syslog, "name").strip()
+        name = Parser._attribute_from_element(etree_syslog, "name")
         # see if the host, port combination or address is given
-        syslog_address = etree_syslog.get("address")
+        syslog_address = Parser._get_attr(etree_syslog, "address")
         if syslog_address is not None:
             syslog_address = \
-                os.path.expandvars(os.path.expanduser(syslog_address.strip()))
-        syslog_host = etree_syslog.get("host")
-        if syslog_host is not None:
-            syslog_host = syslog_host.strip()
-        syslog_port = etree_syslog.get("port")
-        if syslog_port is not None:
-            syslog_port = int(syslog_port.strip())
-        syslog_fmt_string = etree_syslog.get("format")
-        if syslog_fmt_string is not None:
-            syslog_fmt_string = syslog_fmt_string.strip()
-        sort_names = etree_syslog.get("sort", "").split(
+                os.path.expandvars(os.path.expanduser(syslog_address))
+        syslog_host = Parser._get_attr(etree_syslog, "host")
+        syslog_port = Parser._get_attr(etree_syslog, "port")
+        syslog_fmt_string = Parser._get_attr(etree_syslog, "format")
+        sort_names = Parser._get_attr(etree_syslog, "sort", "").split(
             jube.conf.DEFAULT_SEPARATOR)
         sort_names = [sort_name.strip() for sort_name in sort_names]
         sort_names = [
             sort_name for sort_name in sort_names if len(sort_name) > 0]
-        res_filter = etree_syslog.get("filter")
-        if res_filter is not None:
-            res_filter = res_filter.strip()
+        res_filter = Parser._get_attr(etree_syslog, "filter")
         syslog_result = jube.result_types.syslog.SysloggedResult(
             name, syslog_address, syslog_host, syslog_port, syslog_fmt_string,
             sort_names, res_filter)
@@ -1750,10 +1786,8 @@ class Parser(object):
             key_name = key_name.strip()
             if key_name == "":
                 raise ValueError("Empty <key> not allowed")
-            title = element.get("title")
-            format_string = element.get("format")
-            if format_string is not None:
-                format_string = format_string.strip()
+            title = Parser._get_attr(element, "title")
+            format_string = Parser._get_attr(element, "format")
             syslog_result.add_key(key_name, format_string, title)
         return syslog_result
 
@@ -1790,7 +1824,7 @@ class Parser(object):
             raise
 
     def _extract_extern_set(self, filename, set_type, name, search_name=None, duplicate=None):
-        """Load a parameter-/file-/substitutionset from a given file"""
+        """Load a parameter-/file-/substituteset from a given file"""
         if search_name is None:
             search_name = name
         LOGGER.debug("    Searching for <{0} name=\"{1}\"> in {2}"
@@ -1812,17 +1846,18 @@ class Parser(object):
                 elements.append(element)
 
         test_duplicate=None
+        duplicate_attr = Parser._get_attr(elements[0], "duplicate")
         if duplicate == "###initiated_with_without_duplicate_mentioning###":
-            if elements[0].get("duplicate") != None:
-                duplicate = elements[0].get("duplicate")
+            if duplicate_attr != None:
+                duplicate = duplicate_attr
             else:
                 duplicate = "replace"
         if duplicate != "###initiated_with_without_duplicate_mentioning###" and duplicate != None:
             if set_type == "parameterset":
-                if elements[0].get("duplicate") == None:
+                if duplicate_attr == None:
                     test_duplicate = duplicate
                 else:
-                    test_duplicate = elements[0].get("duplicate")
+                    test_duplicate = duplicate_attr
             if duplicate != None:
                 if test_duplicate != duplicate:
                     raise ValueError("The {0} {1} is mentioned at least twice with different duplicate options.".format(set_type, name))
@@ -1837,11 +1872,11 @@ class Parser(object):
             elif len(elements) == 0:
                 raise ValueError("\"{0}\" not found in \"{1}\""
                                  .format(search_name, file_path))
-            init_with = elements[0].get("init_with")
+            init_with = Parser._get_attr(elements[0], "init_with")
 
             # recursive external file open
             if init_with is not None:
-                parts = init_with.strip().split(":")
+                parts = init_with.split(":")
                 new_filename = parts[0]
                 if len(parts) > 1:
                     new_search_name = parts[1]
@@ -1910,12 +1945,12 @@ class Parser(object):
         parameters = list()
         params = db.select("Parameter", None, f"parameterset_name='{parameterset_name}'")
         for param in params:
-            id, name, type, export, unit, mode, separator, \
+            iid, name, datatype, export, unit, mode, separator, \
                 update_mode, duplicate, value, parameterset_name = param
             export = bool(export)
             parameter = \
                 jube.parameter.Parameter.create_parameter(
-                    name, value, separator, type, None,
+                    name, value, separator, datatype, None,
                     mode, unit, export, update_mode=update_mode,
                     eval_helper=None, fixed=False, duplicate=duplicate)
             parameters.append(parameter)
@@ -1926,26 +1961,24 @@ class Parser(object):
 
         parametersets = dict()
         for element in etree.findall("parameterset"):
-            name = Parser._attribute_from_element(element, "name").strip()
+            name = Parser._attribute_from_element(element, "name")
             if name == "":
                 raise ValueError("Empty \"name\" attribute in " +
                                  "<parameterset> found.")
             LOGGER.debug("  Parsing <parameterset name=\"{0}\">".format(name))
-            duplicate = element.get("duplicate", "replace").strip()
-            if duplicate is None:
-                duplicate="replace"
-            if duplicate != "replace" and duplicate != "concat" and duplicate != "error":
+            duplicate = Parser._get_attr(element, "duplicate", "replace")
+            if duplicate not in ["replace","concat","error"]:
                 raise ValueError("Invalid \"duplicate\" attribute in " +
                                  "parameterset {0} found. Use \"replace\" (default)" +
                                  ", \"concat\" or \"error\".".format(name))
-            init_with = element.get("init_with")
+            init_with = Parser._get_attr(element, "init_with")
             if init_with is not None:
-                parts = init_with.strip().split(":")
+                parts = init_with.split(":")
                 if len(parts) > 1:
                     search_name = parts[1]
                 else:
                     search_name = None
-                if element.get("duplicate") == None:
+                if Parser._get_attr(element, "duplicate") == None:
                     duplicate = "###initiated_with_without_duplicate_mentioning###"
                 parameterset = self._extract_extern_set(parts[0],
                                                         "parameterset", name,
@@ -1968,7 +2001,7 @@ class Parser(object):
         parameters = list()
         for param in etree_parameterset:
             Parser._check_tag(param, ["parameter"])
-            name = Parser._attribute_from_element(param, "name").strip()
+            name = Parser._attribute_from_element(param, "name")
             if name == "":
                 raise ValueError(
                     "Empty \"name\" attribute in <parameter> found.")
@@ -1976,25 +2009,21 @@ class Parser(object):
                 raise ValueError(("name=\"{0}\" in <parameter> " +
                                   "contains a disallowed " +
                                   "character").format(name))
-            separator = param.get("separator",
-                                  default=jube.conf.DEFAULT_SEPARATOR)
-            parameter_type = param.get("type", default="string").strip()
-            parameter_mode = param.get("mode", default="text").strip()
-            parameter_unit = param.get("unit", default="").strip()
-            parameter_update_mode = param.get("update_mode",
-                                              default="never").strip()
+            separator = Parser._get_attr(param, "separator",jube.conf.DEFAULT_SEPARATOR,False)
+            parameter_type = Parser._get_attr(param, "type", "string")
+            parameter_mode = Parser._get_attr(param, "mode", "text")
+            parameter_unit = Parser._get_attr(param, "unit", "")
+            parameter_update_mode = Parser._get_attr(param, "update_mode",
+                                              "never")
             if parameter_update_mode not in jube.parameter.UPDATE_MODES:
                 raise ValueError(
                     ("update_mode=\"{0}\" in " +
                      "<parameter name=\"{1}\"> does not exist")
                     .format(parameter_update_mode, name))
-            export_str = param.get("export", default="false").strip()
-            export = export_str.lower() == "true"
+            export = Parser._get_attr(param, "export", "false").lower() == "true"
 
-            duplicate = param.get("duplicate", "none").strip()
-            if duplicate is None:
-                duplicate="none"
-            if duplicate != "replace" and duplicate != "concat" and duplicate != "error" and duplicate != "none":
+            duplicate = Parser._get_attr(param, "duplicate", "none")
+            if duplicate not in ["replace","concat","error","none"]:
                 raise ValueError("Invalid \"duplicate\" attribute in " +
                                  "parameter {0} found. Use \"replace\"" +
                                  ", \"concat\", \"error\" or \"none\" (default).".format(name))
@@ -2019,9 +2048,9 @@ class Parser(object):
                 selected_value = selection_etree.text
                 if selected_value is None:
                     selected_value = ""
-                idx = int(selection_etree.get("idx", "-1"))
+                idx = int(Parser._get_attr(selection_etree, "idx", "-1"))
             else:
-                selected_value = param.get("selection")
+                selected_value = Parser._get_attr(param, "selection")
                 idx = -1
             if selected_value is not None:
                 selected_value = selected_value.strip()
@@ -2050,11 +2079,11 @@ class Parser(object):
         patternlist = list()
         patterns = db.select("Pattern", None, f"patternset_name='{patternset_name}'")
         for pattern in patterns:
-            name, type, unit, mode, dotall, \
+            name, datatype, unit, mode, dotall, \
                 default, value, patternset_name = pattern
             dotall = bool(dotall)
             patternlist.append(jube.pattern.Pattern(name, value, mode,
-                                                     type, unit,
+                                                     datatype, unit,
                                                      default, dotall))
         return patternlist
 
@@ -2062,14 +2091,14 @@ class Parser(object):
         """Return patternset from etree"""
         patternsets = dict()
         for element in etree.findall("patternset"):
-            name = Parser._attribute_from_element(element, "name").strip()
+            name = Parser._attribute_from_element(element, "name")
             if name == "":
                 raise ValueError("Empty \"name\" attribute in " +
                                  "<patternset> found.")
             LOGGER.debug("  Parsing <patternset name=\"{0}\">".format(name))
-            init_with = element.get("init_with")
+            init_with = Parser._get_attr(element, "init_with")
             if init_with is not None:
-                parts = init_with.strip().split(":")
+                parts = init_with.split(":")
                 if len(parts) > 1:
                     search_name = parts[1]
                 else:
@@ -2094,7 +2123,7 @@ class Parser(object):
         patternlist = list()
         for pattern in etree_patternset:
             Parser._check_tag(pattern, ["pattern"])
-            name = Parser._attribute_from_element(pattern, "name").strip()
+            name = Parser._attribute_from_element(pattern, "name")
             if name == "":
                 raise ValueError(
                     "Empty \"name\" attribute in <pattern> found.")
@@ -2102,20 +2131,17 @@ class Parser(object):
                 raise ValueError(("name=\"{0}\" in <pattern> " +
                                   "contains a disallowed " +
                                   "character").format(name))
-            pattern_mode = pattern.get("mode", default="pattern").strip()
+            pattern_mode = Parser._get_attr(pattern, "mode", "pattern")
             if pattern_mode not in \
                     set(["pattern", "text"]).union(
                         jube.conf.ALLOWED_SCRIPTTYPES):
-                raise ValueError(("pattern-mdoe \"{0}\" not allowed in " +
+                raise ValueError(("pattern-mode \"{0}\" not allowed in " +
                                   "<pattern name=\"{1}\">").format(
                     pattern_mode, name))
-            content_type = pattern.get("type", default="string").strip()
-            unit = pattern.get("unit", "").strip()
-            dotall = \
-                pattern.get("dotall", "false").strip().lower() == "true"
-            default = pattern.get("default")
-            if default is not None:
-                default = default.strip()
+            content_type = Parser._get_attr(pattern, "type", "string")
+            unit = Parser._get_attr(pattern, "unit", "")
+            dotall = Parser._get_attr(pattern, "dotall", "false").lower() == "true"
+            default = Parser._get_attr(pattern, "default")
             if pattern.text is None:
                 value = ""
             else:
@@ -2139,30 +2165,28 @@ class Parser(object):
     def _extract_files_from_database(self, db, fileset_name):
         """Extract files from database"""
         filelist = list()
-        # Extract Copys and Links
+        # Extract Copies and Links
         files = db.select("File", None, f"fileset_name='{fileset_name}'")
         for file in files:
-            id, type, path, source_dir, name, file_path_ref, \
+            iid, file_type, path, source_dir, name, file_path_ref, \
                 active, is_internal_ref, target_dir, fileset_name = file
             is_internal_ref = bool(is_internal_ref)
             active = str(active).lower()
-            if type == "Copy":
+            if file_type == "Copy":
                 file_obj = jube.fileset.Copy(path, name, is_internal_ref, \
                                               active, source_dir, target_dir)
-            elif type == "Link":
+            elif file_type == "Link":
                 file_obj = jube.fileset.Link(path, name, is_internal_ref, \
                                               active, source_dir, target_dir)
             filelist.append(file_obj)
         # Extract Prepares
         prepares = db.select("Prepare", None, f"fileset_name='{fileset_name}'")
         for prepare in prepares:
-            id, do, stdout_fn, stderr_fn, active, work_dir, fileset_name = prepare
-            if work_dir is not None:
-                work_dir = work_dir.strip()
+            iid, do, stdout_fn, stderr_fn, active, work_dir, fileset_name = prepare
             active = str(active).lower()
 
-            prepare_obj = jube.fileset.Prepare(do.strip(), stdout_fn.strip(),
-                                                stderr_fn.strip(),work_dir, active)
+            prepare_obj = jube.fileset.Prepare(do, stdout_fn,
+                                                stderr_fn,work_dir, active)
             filelist.append(prepare_obj)
         return filelist
 
@@ -2170,17 +2194,17 @@ class Parser(object):
         """Return filesets from etree"""
         filesets = dict()
         for element in etree.findall("fileset"):
-            name = Parser._attribute_from_element(element, "name").strip()
+            name = Parser._attribute_from_element(element, "name")
             if name == "":
                 raise ValueError(
                     "Empty \"name\" attribute in <fileset> found.")
             LOGGER.debug("  Parsing <fileset name=\"{0}\">".format(name))
-            init_with = element.get("init_with")
+            init_with = Parser._get_attr(element, "init_with")
             filelist = Parser._extract_files(element)
             if name in filesets:
                 raise ValueError("\"{0}\" not unique".format(name))
             if init_with is not None:
-                parts = init_with.strip().split(":")
+                parts = init_with.split(":")
                 if len(parts) > 1:
                     search_name = parts[1]
                 else:
@@ -2201,30 +2225,29 @@ class Parser(object):
         for etree_file in etree_fileset:
             Parser._check_tag(etree_file, valid_tags)
             if etree_file.tag in ["copy", "link"]:
-                separator = etree_file.get(
-                    "separator", jube.conf.DEFAULT_SEPARATOR)
-                source_dir = etree_file.get("directory", default="").strip()
+                separator = Parser._get_attr(etree_file, 
+                    "separator", jube.conf.DEFAULT_SEPARATOR,False)
+                source_dir = Parser._get_attr(etree_file, "directory", "")
                 # New source_dir attribute overwrites deprecated directory
                 # attribute
-                source_dir_new = etree_file.get("source_dir")
-                target_dir = etree_file.get("target_dir", default="").strip()
+                source_dir_new = Parser._get_attr(etree_file, "source_dir")
+                target_dir = Parser._get_attr(etree_file, "target_dir", "")
                 if source_dir_new is not None:
-                    source_dir = source_dir_new.strip()
-                active = etree_file.get("active", "true").strip()
-                file_path_ref = etree_file.get("file_path_ref")
-                alt_name = etree_file.get("name")
-                # Check if the filepath is relativly seen to working dir or the
+                    source_dir = source_dir_new
+                active = Parser._get_attr(etree_file, "active", "true")
+                file_path_ref = Parser._get_attr(etree_file, "file_path_ref")
+                alt_name = Parser._get_attr(etree_file, "name")
+                # Check if the filepath is relatively seen to working dir or the
                 # position of the xml-input-file
                 is_internal_ref = \
-                    etree_file.get("rel_path_ref",
-                                   default="external").strip() == "internal"
+                    Parser._get_attr(etree_file, "rel_path_ref", "external") == "internal"
                 if etree_file.text is None:
                     raise ValueError("Empty filelist in <{0}> found."
                                      .format(etree_file.tag))
                 files = jube.util.util.safe_split(etree_file.text.strip(),
                                                    separator)
                 if alt_name is not None:
-                    # Use the new alternativ filenames
+                    # Use the new alternative filenames
                     names = [name.strip() for name in
                              alt_name.split(jube.conf.DEFAULT_SEPARATOR)]
                     if len(names) != len(files):
@@ -2250,23 +2273,17 @@ class Parser(object):
                     if file_path_ref is not None:
                         file_obj.file_path_ref = \
                             os.path.expandvars(os.path.expanduser(
-                                file_path_ref.strip()))
+                                file_path_ref))
                     filelist.append(file_obj)
             elif etree_file.tag == "prepare":
                 cmd = etree_file.text
                 if cmd is None:
                     cmd = ""
                 cmd = cmd.strip()
-                stdout_filename = etree_file.get("stdout")
-                if stdout_filename is not None:
-                    stdout_filename = stdout_filename.strip()
-                stderr_filename = etree_file.get("stderr")
-                if stderr_filename is not None:
-                    stderr_filename = stderr_filename.strip()
-                alt_work_dir = etree_file.get("work_dir")
-                if alt_work_dir is not None:
-                    alt_work_dir = alt_work_dir.strip()
-                active = etree_file.get("active", "true").strip()
+                stdout_filename = Parser._get_attr(etree_file, "stdout")
+                stderr_filename = Parser._get_attr(etree_file, "stderr")
+                alt_work_dir = Parser._get_attr(etree_file, "work_dir")
+                active = Parser._get_attr(etree_file, "active", "true")
 
                 prepare_obj = jube.fileset.Prepare(cmd, stdout_filename,
                                                     stderr_filename,
@@ -2291,11 +2308,11 @@ class Parser(object):
         sub_dict = dict()
         file_rows = db.select("SubstituteFile", None, f"substituteset_name='{substituteset_name}'")
         for file in file_rows:
-            id, in_file, out_file, out_mode, substituteset_name = file
+            iid, in_file, out_file, out_mode, substituteset_name = file
             files.append((out_file, in_file, out_mode))
         sub_rows = db.select("Substitute", None, f"substituteset_name='{substituteset_name}'")
         for sub in sub_rows:
-            id, source, dest, mode, substituteset_name = sub
+            iid, source, dest, mode, substituteset_name = sub
             sub_dict[source] = jube.substitute.Sub(source, mode, dest)
         return files, sub_dict
 
@@ -2306,17 +2323,17 @@ class Parser(object):
         {"compilesub": ([iofile0,...], [sub0,...])}"""
         substitutesets = dict()
         for element in etree.findall("substituteset"):
-            name = Parser._attribute_from_element(element, "name").strip()
+            name = Parser._attribute_from_element(element, "name")
             if name == "":
                 raise ValueError("Empty \"name\" attribute in " +
                                  "<substituteset> found.")
             LOGGER.debug("  Parsing <substituteset name=\"{0}\">".format(name))
-            init_with = element.get("init_with")
+            init_with = Parser._get_attr(element, "init_with")
             files, subs = Parser._extract_subs(element)
             if name in substitutesets:
                 raise ValueError("\"{0}\" not unique".format(name))
             if init_with is not None:
-                parts = init_with.strip().split(":")
+                parts = init_with.split(":")
                 if len(parts) > 1:
                     search_name = parts[1]
                 else:
@@ -2343,10 +2360,9 @@ class Parser(object):
         for sub in etree_substituteset:
             Parser._check_tag(sub, valid_tags)
             if sub.tag == "iofile":
-                in_file = Parser._attribute_from_element(sub, "in").strip()
-                out_file = Parser._attribute_from_element(
-                    sub, "out").strip()
-                out_mode = sub.get("out_mode", "w").strip()
+                in_file = Parser._attribute_from_element(sub, "in")
+                out_file = Parser._attribute_from_element(sub, "out")
+                out_mode = Parser._get_attr(sub, "out_mode", "w")
                 if out_mode not in ["w", "a"]:
                     raise ValueError(
                         "out_mode in <iofile> must be \"w\" or \"a\"")
@@ -2355,17 +2371,16 @@ class Parser(object):
                 files.append((out_file, in_file, out_mode))
             elif sub.tag == "sub":
                 source = "" + \
-                    Parser._attribute_from_element(sub, "source").strip()
+                    Parser._attribute_from_element(sub, "source")
                 if source == "":
                     raise ValueError(
                         "Empty \"source\" attribute in <sub> found.")
-                dest = sub.get("dest")
+                dest = Parser._get_attr(sub, "dest")
                 if dest is None:
-                    dest = sub.text
+                    dest = sub.text.strip()
                     if dest is None:
                         dest = ""
-                dest = dest.strip() + ""
-                sub_type = sub.get("mode", default="text").strip()
+                sub_type = Parser._get_attr(sub, "mode", "text")
                 subs[source] = jube.substitute.Sub(source, sub_type, dest)
         return (files, subs)
 
@@ -2375,7 +2390,7 @@ class Parser(object):
         element -- etree.Element
         attribute -- string
         Raise a useful exception if value not found """
-        value = element.get(attribute)
+        value = Parser._get_attr(element, attribute)
         if value is None:
             raise ValueError("Missing attribute '{0}' in <{1}>"
                              .format(attribute, element.tag))

@@ -18,10 +18,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Collection of all tests"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import unittest
 from parameter_tests import TestParameter, TestParameterSet
 from multiprocessing_tests import TestMultiprocessing
@@ -42,6 +38,7 @@ from example_tests.example_parameter_update_tests import TestParameterUpdateExam
 from example_tests.example_parameterspace_tests import TestParameterspaceExample
 from example_tests.example_result_creation_tests import TestResultCreationExample
 from example_tests.example_result_database_tests import TestResultDatabaseExample
+from example_tests.example_result_figure_tests import TestResultFigureExample
 from example_tests.example_scripting_parameter_tests import TestScriptingParameterExample
 from example_tests.example_scripting_pattern_tests import TestScriptingPatternExample
 from example_tests.example_shared_tests import TestSharedExample

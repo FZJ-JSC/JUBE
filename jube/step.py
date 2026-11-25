@@ -17,10 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Step contains the commands for steps"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import subprocess
 import os
 import re
@@ -36,7 +32,7 @@ LOGGER = jube.log.get_logger(__name__)
 class Step(object):
 
     """A Step represent one execution step. It contains a list of
-    Do-operations and multiple parametersets, substitutionsets and filesets.
+    Do-operations and multiple parametersets, substitutesets and filesets.
     A Step is a template for Workpackages.
     """
 
@@ -253,7 +249,7 @@ class Step(object):
                              parameter_type="int",
                              update_mode=jube.parameter.JUBE_MODE))
 
-        # default worpackage cycle, will be overwritten by specific worpackage
+        # default workpackage cycle, will be overwritten by specific workpackage
         # cycle
         parameterset.add_parameter(
             jube.parameter.Parameter.
@@ -344,7 +340,7 @@ class Step(object):
         global_parameterset.update_parameterset(update_parameters)
 
         # Set tag-mode evaluation helper function to allow access to tag list
-        # during paramter evaluation
+        # during parameter evaluation
         for parameter in global_parameterset.all_parameters:
             if parameter.mode == "tag":
                 parameter.eval_helper = \
@@ -437,7 +433,7 @@ class Step(object):
 
     @property
     def alt_work_dir(self):
-        """Return alternativ work directory"""
+        """Return alternative work directory"""
         return self._alt_work_dir
 
     @property
@@ -481,7 +477,7 @@ class Operation(object):
     def __init__(self, do, async_filename=None, stdout_filename=None,
                  stderr_filename=None, active="true", shared=False,
                  work_dir=None, break_filename=None, error_filename=None,
-                 id=-1):
+                 iid=-1):
         self._do = do
         self._error_filename = error_filename
         self._async_filename = async_filename
@@ -491,7 +487,7 @@ class Operation(object):
         self._active = active
         self._shared = shared
         self._work_dir = work_dir
-        self._database_id = id
+        self._database_id = iid
 
     @property
     def do(self):

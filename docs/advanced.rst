@@ -460,7 +460,7 @@ An example benchmark structure is based on three include files:
 * The main benchmark include file which contain all benchmark specific but platform independent data
 * A mostly generic platform include file which contain benchmark independent but platform specific data (this can be created once and placed somewhere
   central on the system, it can be easily accessed using the ``JUBE_INCLUDE_PATH`` environment variable.
-* A platform specific and benchmark specific include file which must be placed in a unique directory to allow inlcude-path usage
+* A platform specific and benchmark specific include file which must be placed in a unique directory to allow include-path usage
 
 Inside the ``platform`` directory you will find some example benchmark independent platform configuration files for the supercomputers at
 Forschungszentrum Jülich.
@@ -919,6 +919,52 @@ The ``file`` argument takes a relative (to the current working directory) or abs
 Invocating ``jube result`` a second time will update the database specified by the ``file`` parameter. Without the ``primekey`` attribute of the ``key``-tag, three additional rows would be added to the ``results`` table which are identical to the already existing three rows. Setting the ``primekey`` attribute of the ``key``-tag to ``true`` adds the ``key`` to the ``primekeys``, ensuring that a new row is only added to the database table if the column values specified in the ``primekeys`` do not match exactly in the database table. In this example, no new rows would be added. The use of the ``database`` attribute ``primekeys`` is deprecated. Instead, use the ``primekey`` attribute of the ``key``. Updating ``primekeys`` is not supported.
 
 To have a look into a database within a python script the python modules `sqalchemy <https://www.sqlalchemy.org/>`_ or `pandas <https://pandas.pydata.org>`_ can be used.
+
+.. index:: figure
+
+.. _result_figure:
+
+Result figure
+~~~~~~~~~~~~~~~
+
+Results can also be visualized in a figure.
+
+The files used for this example can be found inside ``examples/result_figure``.
+
+The input file ``result_figure.xml``:
+
+.. literalinclude:: ../examples/result_figure/result_figure.xml
+   :language: xml
+
+The input file ``result_figure.yaml``:
+
+.. literalinclude:: ../examples/result_figure/result_figure.yaml
+   :language: yaml
+
+By default, a generated figure will be located as follows and has the ``figure`` tag name as root name concatenated with the appendix ``.png``. This location can be changed using the attribute ``savefig``.
+
+.. code-block:: none
+
+   bench_run
+   |
+   +- 000000
+      |
+      +- result
+         |
+         +- fig.png
+
+A ``figure`` consists of one or more plots, which then contain individual ``data`` elements. The layout of these plots can be specified using the attributes ``nrows`` and ``ncols``.
+
+In total, JUBE supports five different types of plots: ``line``, ``scatter``, ``stem``, ``step`` and ``bar``. For line, scatter, and bar plots, the appearance can be further customized using various style attributes like ``marker`` or ``linestyle``.
+
+The figure named “fig” in the example therefore generates six subplots: five of them show one of the plot types and one is empty because no sixth plot was defined in the configuration file.
+
+In addition, data can also be grouped for plotting, as shown in the figure named ``groupby_fig``. The values of the parameter or pattern used for grouping are then automatically used as labels in a legend.
+
+So in the figure named ``groupby_fig`` three lines are drawn in the defined plot, one for each value of the pattern ``type_pat``
+
+Best practice: If you want to use dates/times on the x-axis, it is best to use the ISO 8601 datetime format, as the lexicographical sorting works correctly for this format.
+
 
 .. index:: do log
 

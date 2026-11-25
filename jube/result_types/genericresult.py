@@ -15,17 +15,10 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-"""GernicResultType definition"""
-
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
+"""GenericResultType definition"""
 
 from jube.result import Result
 import jube.log
-import operator
-import jube.util.util
-import jube.util.output
 
 LOGGER = jube.log.get_logger(__name__)
 
@@ -76,7 +69,7 @@ class GenericResult(Result):
                     else:
                         self._data[key] = list()
 
-            number_of_new_values = len(list(data.values())[0])
+            number_of_new_values = len(list(data.values())[0]) if len(data) > 0 else 0
             # Add new rows
             for key in self._data.keys():
                 if key in data.keys():

@@ -15,11 +15,7 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-"""KeyValuesResulttype definition"""
-
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
+"""KeyValuesResultType definition"""
 
 from jube.result import Result
 import jube.log

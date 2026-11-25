@@ -17,10 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """CLI program"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import jube.jubeio
 import jube.util.util
 import jube.util.output
@@ -37,10 +33,7 @@ import shutil
 from jube.util.version import StrictVersion
 from jube.gui.gui import Gui
 
-try:
-    from urllib.request import urlopen
-except ImportError:
-    from urllib import urlopen
+from urllib.request import urlopen
 
 try:
     import argparse
@@ -172,7 +165,7 @@ def output(args):
     #sort paths
     paths = sorted(paths)
 
-    #show conten of file, not only filename
+    #show content of file, not only filename
     if args.display:
         for path in paths:
             LOGGER.info(path + "\n")
@@ -282,7 +275,7 @@ def info(args):
                 else:
                     steps = benchmark.steps.keys()
                 if args.workpackage:
-                    wp_ids = [int(id) for id in args.workpackage]
+                    wp_ids = [int(iid) for iid in args.workpackage]
                 else:
                     wp_ids = [wp.id for wps in benchmark.workpackages.values()
                                     for wp in wps]
@@ -386,8 +379,8 @@ def _load_existing_benchmark(args, benchmark_folder, restore_workpackages=True,
             parser = jube.jubeio.Parser(found_configuration, force=args.force,
                                          strict=args.strict)
             benchmark = parser.load_benchmark_from_configuration(db, benchmark_folder)
-        except IOError as exeption:
-            LOGGER.warning(str(exeption))
+        except IOError as exception:
+            LOGGER.warning(str(exception))
             return None
     else:
         raise IOError("Benchmark configuration file not found in \"{0}\""
@@ -400,8 +393,8 @@ def _load_existing_benchmark(args, benchmark_folder, restore_workpackages=True,
             parser = jube.jubeio.Parser(found_workpackage, force=args.force,
                                          strict=args.strict)
             workpackages, work_stat = parser.load_workpackages_from_configuration(benchmark, db)
-        except IOError as exeption:
-            LOGGER.warning(str(exeption))
+        except IOError as exception:
+            LOGGER.warning(str(exception))
             return None
         benchmark.set_workpackage_information(workpackages, work_stat)
     elif not found_workpackage and restore_workpackages:
@@ -550,16 +543,16 @@ def run_new_benchmark(args):
 
         # Read new benchmarks
         if args.include_path is not None:
-            include_pathes = [include_path for include_path in
+            include_paths = [include_path for include_path in
                               args.include_path if include_path != ""]
         else:
-            include_pathes = None
+            include_paths = None
 
         # Get benchmark outpath out of environment if args.outpath not set
         if args.outpath is None:
             args.outpath = jube.util.util.check_and_get_benchmark_outpath()
 
-        parser = jube.jubeio.Parser(path, tags, include_pathes,
+        parser = jube.jubeio.Parser(path, tags, include_paths,
                                      args.outpath, args.force, args.strict,
                                      args.subparser)
         benchmarks, only_bench, not_bench = parser.benchmarks_from_xml()
@@ -732,11 +725,11 @@ def _update_analyse_and_result(args, benchmark):
 
         # Read new benchmarks
         if args.include_path is not None:
-            include_pathes = [include_path for include_path in
+            include_paths = [include_path for include_path in
                               args.include_path if include_path != ""]
         else:
-            include_pathes = None
-        parser = jube.jubeio.Parser(args.update, tags, include_pathes,
+            include_paths = None
+        parser = jube.jubeio.Parser(args.update, tags, include_paths,
                                      args.force, args.strict)
         benchmarks = parser.benchmarks_from_xml()[0]
 
@@ -758,11 +751,7 @@ def _remove_benchmark(benchmark_folder, args):
     """Remove existing benchmark"""
     remove = True
     if not args.force:
-        try:
-            inp = raw_input("Really remove \"{0}\" (y/n):"
-                            .format(benchmark_folder))
-        except NameError:
-            inp = input("Really remove \"{0}\" (y/n):"
+        inp = input("Really remove \"{0}\" (y/n):"
                         .format(benchmark_folder))
         remove = inp.startswith("y")
     if remove:
@@ -776,12 +765,7 @@ def _remove_workpackage(workpackage, args):
     # Ignore deleted/unstarted workpackages
     if workpackage.started:
         if not args.force:
-            try:
-                inp = raw_input(("Really remove \"{0}\" and its dependent " +
-                                 "workpackages (y/n):")
-                                .format(workpackage.workpackage_dir))
-            except NameError:
-                inp = input(("Really remove \"{0}\" and its dependent " +
+            inp = input(("Really remove \"{0}\" and its dependent " +
                              "workpackages (y/n):")
                             .format(workpackage.workpackage_dir))
             remove = inp.startswith("y")
@@ -1079,7 +1063,7 @@ def gen_subparser_conf():
             ("-d", "--display"):
                 {"help": "display content of output file" , "action": "store_true"},
             ("-o", "--only"):
-                {"help": "show only stdour or stderr",
+                {"help": "show only stdout or stderr",
                  "choices": ["stdout", "stderr"]}
         }
     }
@@ -1115,7 +1099,7 @@ def gen_subparser_conf():
                 {"help": "remove benchmarks given by id",
                  "nargs": "+"},
             ("-w", "--workpackage"):
-                {"help": "specifc workpackage id to be removed",
+                {"help": "specific workpackage id to be removed",
                  "nargs": "+"},
             ("-f", "--force"):
                 {"help": "force removing, never prompt",
@@ -1256,9 +1240,9 @@ def main(command=None):
         else:
             try:
                 args.func(args)
-            except Exception as exeption:
+            except Exception as exception:
                 # Catch all possible Exceptions
-                LOGGER.error("\n" + str(exeption))
+                LOGGER.error("\n" + str(exception))
                 jube.log.reset_logging()
                 exit(1)
     else:

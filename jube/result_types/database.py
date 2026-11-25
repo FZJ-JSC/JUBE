@@ -17,9 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """Databasetype definition"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
 import sqlite3
 import ast
 import os
@@ -55,7 +52,7 @@ class Database(KeyValuesResult):
             # Place for the magic #
             # show = If False do not show something on screen (result
             # only into file)
-            # filename = name of standard output/datbase file
+            # filename = name of standard output/database file
             # All keys: print([key.name for key in self._keys])
             #col_names = [key.name for key in self._keys]
             # All data: print(self.data)

@@ -17,10 +17,6 @@
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
 """ASCII and string output generators"""
 
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
-
 import jube.conf
 import textwrap
 import copy
@@ -44,7 +40,7 @@ def text_boxed(text):
 
 
 def text_line(char="#"):
-    """Return a horizonal ASCII line"""
+    """Return a horizontal ASCII line"""
     return char * jube.conf.DEFAULT_WIDTH
 
 
@@ -211,7 +207,7 @@ def element_tree_tostring(element, encoding=None):
 
 
 def format_value(format_string, value):
-    """Return formated value"""
+    """Return formatted value"""
     if (type(value) is not int) and \
             (("d" in format_string) or ("b" in format_string) or
              ("c" in format_string) or ("o" in format_string) or

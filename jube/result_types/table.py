@@ -15,11 +15,7 @@
 #
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <http://www.gnu.org/licenses/>.
-"""Tabletype definition"""
-
-from __future__ import (print_function,
-                        unicode_literals,
-                        division)
+"""TableType definition"""
 
 from jube.result_types.keyvaluesresult import KeyValuesResult
 from jube.result import Result
