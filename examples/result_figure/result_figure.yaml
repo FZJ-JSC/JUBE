@@ -24,10 +24,10 @@ patternset:
 - name: pattern_all
   pattern:
     - {name: type_pat, _: 'type: ${jube_pat_wrd}${jube_pat_bl}'}
-    - {name: x_pat, type: int, _: 'x: $jube_pat_int'} 
-    - {name: x2_pat, type: int, _: 'x2: $jube_pat_int'} 
+    - {name: x_pat, type: int, _: 'x: $jube_pat_int'}
+    - {name: x2_pat, type: int, _: 'x2: $jube_pat_int'}
     - {name: y_pat, type: int, _: 'y: $jube_pat_int'}
-    - {name: y2_pat, type: int, _: 'y2: $jube_pat_int'}  
+    - {name: y2_pat, type: int, _: 'y2: $jube_pat_int'}
 
 #Operation
 step:

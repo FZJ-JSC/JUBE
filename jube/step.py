@@ -103,19 +103,19 @@ class Step(object):
             fileset_names = self.get_used_sets(benchmark.filesets,
                                                parameter_dict)
             for fileset in fileset_names:
-                db.insert('UsedFileset',{"fileset_name": fileset,
+                db.insert("UsedFileset",{"fileset_name": fileset,
                           "step_name": self._name}, addition="REPLACE")
             # Get substituteset names and add to database
             subset_names = self.get_used_sets(benchmark.substitutesets,
                                               parameter_dict)
             for subset in subset_names:
-                db.insert('UsedSubstituteset',{"substituteset_name": subset,
+                db.insert("UsedSubstituteset",{"substituteset_name": subset,
                           "step_name": self._name}, addition="REPLACE")
             # Get parameterset names and add to database
             paramset_names = self.get_used_sets(benchmark.parametersets,
                                                 parameter_dict)
             for paramset in paramset_names:
-                db.insert('UsedParameterset',{"parameterset_name": paramset,
+                db.insert("UsedParameterset",{"parameterset_name": paramset,
                           "step_name": self._name}, addition="REPLACE")
             db.commit_transaction()
         except Exception as e:
@@ -135,7 +135,7 @@ class Step(object):
         """Add use"""
         for use_name in use_names:
             if any([use_name in use_list for use_list in self._use]):
-                raise ValueError(("Element \"{0}\" can only be used once")
+                raise ValueError(('Element "{0}" can only be used once')
                                  .format(use_name))
         self._use.append(use_names)
 
@@ -193,11 +193,6 @@ class Step(object):
     def work_dir(self):
         """Return alternative working directory"""
         return self._alt_work_dir
-
-    @property
-    def suffix(self):
-        """Return alternative working directory"""
-        return self._suffix
 
     def get_used_sets(self, available_sets, parameter_dict=None):
         """Get list of all used sets, which can be found in available_sets"""
@@ -357,7 +352,7 @@ class Step(object):
                 # Maybe new templates were created
                 if parameterset.has_templates:
                     LOGGER.debug("Expand parameter templates:\n{0}".format(
-                        "\n".join("    \"{0}\": {1}".format(i, j.value)
+                        "\n".join('    "{0}": {1}'.format(i, j.value)
                                   for i, j in parameterset.
                                   template_parameter_dict.items())))
                     new_parametersets += \
@@ -447,11 +442,6 @@ class Step(object):
         return self._suffix
 
     @property
-    def operations(self):
-        """Return operations"""
-        return self._operations
-
-    @property
     def depend(self):
         """Return dependencies"""
         return self._depend
@@ -523,11 +513,6 @@ class Operation(object):
     def is_active(self):
         """Get active"""
         return self._active
-
-    @property
-    def break_filename(self):
-        """Get break filename"""
-        return self._break_filename
 
     @property
     def shared(self):
@@ -621,7 +606,7 @@ class Operation(object):
 
             if pid is not None:
                 env_file_name = jube.conf.ENVIRONMENT_INFO.replace(
-                    '.', '_{}.'.format(pid))
+                    ".", "_{}.".format(pid))
             else:
                 env_file_name = jube.conf.ENVIRONMENT_INFO
             abs_info_file_path = \
@@ -647,13 +632,13 @@ class Operation(object):
                     else:
                         stdout_handle = stdout
 
-                    if dolog != None:
+                    if dolog is not None:
                         dolog.store_do(do=do, shell=shell, work_dir=os.path.abspath(
                             work_dir), parameter_dict=parameter_dict, shared=self.shared)
 
                     sub = subprocess.Popen(
                         [shell, "-c",
-                         "{0} && env > \"{1}\"".format(do,
+                         '{0} && env > "{1}"'.format(do,
                                                        abs_info_file_path)],
                         cwd=work_dir, stdout=stdout_handle,
                         stderr=stderr, shell=False,
@@ -662,8 +647,8 @@ class Operation(object):
                     stdout.close()
                     stderr.close()
                     raise RuntimeError(("Error (returncode <> 0) while " +
-                                        "running \"{0}\" in " +
-                                        "directory \"{1}\"")
+                                        'running "{0}" in ' +
+                                        'directory "{1}"')
                                        .format(do, os.path.abspath(work_dir)))
 
                 # stdout verbose output
@@ -713,8 +698,8 @@ class Operation(object):
                         stderr_msg = ""
                     try:
                         raise RuntimeError(
-                            ("Error (returncode <> 0) while running \"{0}\" " +
-                             "in directory \"{1}\"\nMessage in \"{2}\":" +
+                            ('Error (returncode <> 0) while running "{0}" ' +
+                             'in directory "{1}"\nMessage in "{2}":' +
                              "{3}\n{4}").format(
                                 do,
                                 os.path.abspath(work_dir),
@@ -725,8 +710,8 @@ class Operation(object):
                                     -jube.conf.ERROR_MSG_LINES:])))
                     except UnicodeDecodeError:
                         raise RuntimeError(
-                            ("Error (returncode <> 0) while running \"{0}\" " +
-                             "in directory \"{1}\"").format(
+                            ('Error (returncode <> 0) while running "{0}" ' +
+                             'in directory "{1}"').format(
                                 do,
                                 os.path.abspath(work_dir)))
 
@@ -740,7 +725,7 @@ class Operation(object):
             break_filename = \
                 os.path.expandvars(os.path.expanduser(break_filename))
             if os.path.exists(os.path.join(work_dir, break_filename)):
-                LOGGER.debug(("\"{0}\" was found, workpackage execution and "
+                LOGGER.debug(('"{0}" was found, workpackage execution and '
                               " further loop continuation was stopped.")
                              .format(break_filename))
                 continue_cycle = False
@@ -752,7 +737,7 @@ class Operation(object):
             async_filename = \
                 os.path.expandvars(os.path.expanduser(async_filename))
             if not os.path.exists(os.path.join(work_dir, async_filename)):
-                LOGGER.debug("Waiting for file \"{0}\" ..."
+                LOGGER.debug('Waiting for file "{0}" ...'
                              .format(async_filename))
                 if jube.conf.DEBUG_MODE:
                     LOGGER.debug("  skip waiting")
@@ -766,14 +751,14 @@ class Operation(object):
             error_filename = \
                 os.path.expandvars(os.path.expanduser(error_filename))
             if os.path.exists(os.path.join(work_dir, error_filename)):
-                LOGGER.debug("Checking for error file \"{0}\" ..."
+                LOGGER.debug('Checking for error file "{0}" ...'
                              .format(error_filename))
                 if jube.conf.DEBUG_MODE:
                     LOGGER.debug("  skip error")
                 else:
                     do = jube.util.util.substitution(self._do, parameter_dict)
-                    raise(RuntimeError(("Error file \"{0}\" found after " +
-                                        "running the command \"{1}\".").format(
+                    raise(RuntimeError(('Error file "{0}" found after ' +
+                                        'running the command "{1}".').format(
                                             error_filename, do)))
 
         return continue_op, continue_cycle
@@ -812,7 +797,7 @@ class Operation(object):
         last = None
         if pid is not None:
             env_file_name = jube.conf.ENVIRONMENT_INFO.replace(
-                '.', '_{}.'.format(pid))
+                ".", "_{}.".format(pid))
         else:
             env_file_name = jube.conf.ENVIRONMENT_INFO
         env_file_path = os.path.join(work_dir, env_file_name)
@@ -838,8 +823,8 @@ class DoLog(object):
 
     def __init__(self, log_dir, log_file, initial_env, cycle=0):
         self._log_dir = log_dir
-        if log_file != None:
-            if log_file[-1] == '/':
+        if log_file is not None:
+            if log_file[-1] == "/":
                 raise ValueError(
                     "The path of do_log_file is ending with / which is a invalid file path.")
         self._log_file = log_file
@@ -859,11 +844,6 @@ class DoLog(object):
         return self._log_file
 
     @property
-    def log_path(self):
-        """Get log path"""
-        return self._log_path
-
-    @property
     def work_dir(self):
         """Get last work directory"""
         return self._work_dir
@@ -875,20 +855,20 @@ class DoLog(object):
 
     def initialiseFile(self, shell):
         """Initialise file if not yet existent."""
-        fdologout = open(self.log_path, 'a')
-        fdologout.write('#!'+shell+'\n\n')
+        fdologout = open(self.log_path, "a")
+        fdologout.write("#!"+shell+"\n\n")
         for envVarName, envVarValue in self.initial_env.items():
-            fdologout.write('set '+envVarName+"='" +
-                            envVarValue.replace('\n', '\\n')+"'\n")
-        fdologout.write('\n')
+            fdologout.write("set "+envVarName+"='" +
+                            envVarValue.replace("\n", "\\n")+"'\n")
+        fdologout.write("\n")
         fdologout.close()
 
     def store_do(self, do, shell, work_dir, parameter_dict=None, shared=False):
         """Store the current execution directive to the do log and set up the environment if file does not yet exist."""
-        if self._log_file == None:
+        if self._log_file is None:
             return
 
-        if self._log_path == None:
+        if self._log_path is None:
             if parameter_dict:
                 new_log_file = jube.util.util.substitution(
                     self._log_file, parameter_dict)
@@ -900,9 +880,9 @@ class DoLog(object):
                                    "JUBE or environment variable.").format(
                         self._log_file))
 
-            if self._log_file[0] == '/':
+            if self._log_file[0] == "/":
                 self._log_path = self._log_file
-            elif '/' not in self._log_file:
+            elif "/" not in self._log_file:
                 self._log_path = os.path.join(self._log_dir, self._log_file)
             else:
                 self._log_path = os.path.join(os.getcwd(), self._log_file)
@@ -914,12 +894,12 @@ class DoLog(object):
         if not os.path.exists(self.log_path):
             self.initialiseFile(shell)
 
-        fdologout = open(self.log_path, 'a')
+        fdologout = open(self.log_path, "a")
         if work_dir != self.work_dir:
-            fdologout.write('cd '+work_dir+'\n')
+            fdologout.write("cd "+work_dir+"\n")
             self._work_dir = work_dir
         fdologout.write(do)
         if shared:
-            fdologout.write(' # shared execution')
-        fdologout.write('\n')
+            fdologout.write(" # shared execution")
+        fdologout.write("\n")
         fdologout.close()

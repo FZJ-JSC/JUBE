@@ -287,11 +287,11 @@ def info(args):
                         else:
                             LOGGER.warning("Workpackage with ID is ignored for "
                                            "further execution. It was not found in "
-                                           "the specified steps.".format(wp_id))
+                                           "the specified steps.")
                     else:
                         LOGGER.warning("Workpackage with ID is ignored for "
                                        "further execution. It was not found in "
-                                       "the specified benchmark.".format(wp_id))
+                                       "the specified benchmark.")
 
 def update_check(args):
     """Check if a newer JUBE version is available."""
@@ -383,7 +383,7 @@ def _load_existing_benchmark(args, benchmark_folder, restore_workpackages=True,
             LOGGER.warning(str(exception))
             return None
     else:
-        raise IOError("Benchmark configuration file not found in \"{0}\""
+        raise IOError('Benchmark configuration file not found in "{0}"'
                       .format(benchmark_folder))
 
     found_workpackage = _workpackage_exists(benchmark_folder)
@@ -398,7 +398,7 @@ def _load_existing_benchmark(args, benchmark_folder, restore_workpackages=True,
             return None
         benchmark.set_workpackage_information(workpackages, work_stat)
     elif not found_workpackage and restore_workpackages:
-        raise IOError("Workpackage configuration file not found in \"{0}\""
+        raise IOError('Workpackage configuration file not found in "{0}"'
                       .format(benchmark_folder))
 
     db.disconnect()
@@ -431,7 +431,7 @@ def search_for_benchmarks(args):
     """Search for existing benchmarks"""
     found_benchmarks = list()
     if not os.path.isdir(args.dir):
-        raise OSError("Not a directory: \"{0}\"".format(args.dir))
+        raise OSError('Not a directory: "{0}"'.format(args.dir))
     all_benchmarks = [
         os.path.join(args.dir, directory)
         for directory in os.listdir(args.dir)
@@ -449,11 +449,11 @@ def search_for_benchmarks(args):
             benchmark_folder = jube.util.util.id_dir(args.dir, benchmark_id)
             found_configuration = _configuration_exists(benchmark_folder)
             if not os.path.isdir(benchmark_folder):
-                raise OSError("Benchmark directory not found: \"{0}\""
+                raise OSError('Benchmark directory not found: "{0}"'
                               .format(benchmark_folder))
             if not found_configuration:
-                LOGGER.warning(("Configuration file \"{0}\" or \"{1}\" not "
-                                "found in \"{2}\" or directory not readable.")
+                LOGGER.warning(('Configuration file "{0}" or "{1}" not '
+                                'found in "{2}" or directory not readable.')
                                .format(jube.conf.CONFIGURATION_FILENAME,
                                        jube.conf.DATABASE_FILENAME,
                                        benchmark_folder))
@@ -474,7 +474,7 @@ def search_for_benchmarks(args):
                 if benchmark_folder not in found_benchmarks:
                     found_benchmarks.append(benchmark_folder)
             else:
-                raise OSError("No benchmark directory found in \"{0}\""
+                raise OSError('No benchmark directory found in "{0}"'
                               .format(args.dir))
 
     found_benchmarks.sort()
@@ -496,8 +496,8 @@ def search_for_workpackage(args, search_for_step=False):
                                        "workpackages are selected by their ID "
                                        "using '-w'.")
                     if benchmark.workpackage_by_id(int(wp_id)) is None:
-                        raise RuntimeError(("Workpackage ID \"{0}\" not " +
-                                            "found in benchmark \"{1}\".")
+                        raise RuntimeError(('Workpackage ID "{0}" not ' +
+                                            'found in benchmark "{1}".')
                                            .format(wp_id, benchmark.id))
                     else:
                         found_workpackages.append(
@@ -505,8 +505,8 @@ def search_for_workpackage(args, search_for_step=False):
             elif search_for_step and args.step:
                 for step_name in args.step:
                     if step_name not in benchmark.workpackages:
-                        LOGGER.warning("Step \"{0}\" not found in benchmark "
-                                     "\"{1}\".".format(step_name,
+                        LOGGER.warning('Step "{0}" not found in benchmark '
+                                     '"{1}".'.format(step_name,
                                                        benchmark.name))
                     else:
                         for wp in benchmark.workpackages[step_name]:
@@ -659,7 +659,7 @@ def _analyse_benchmark(benchmark_folder, args):
         benchmark_folder, jube.conf.LOGFILE_ANALYSE_NAME))
 
     LOGGER.info(jube.util.output.text_boxed(
-        ("Analyse benchmark \"{0}\" id: {1}").format(benchmark.name,
+        ('Analyse benchmark "{0}" id: {1}').format(benchmark.name,
                                                      benchmark.id)))
     benchmark.analyse()
     if os.path.isfile(
@@ -667,7 +667,7 @@ def _analyse_benchmark(benchmark_folder, args):
         LOGGER.info(">>> Analyse data storage: {0}".format(os.path.join(
             benchmark_folder, jube.conf.ANALYSE_FILENAME)))
     else:
-        LOGGER.info(">>> Analyse data storage \"{0}\" not created!".format(
+        LOGGER.info('>>> Analyse data storage "{0}" not created!'.format(
             os.path.join(benchmark_folder, jube.conf.ANALYSE_FILENAME)))
     LOGGER.info(jube.util.output.text_line())
 
@@ -751,7 +751,7 @@ def _remove_benchmark(benchmark_folder, args):
     """Remove existing benchmark"""
     remove = True
     if not args.force:
-        inp = input("Really remove \"{0}\" (y/n):"
+        inp = input('Really remove "{0}" (y/n):'
                         .format(benchmark_folder))
         remove = inp.startswith("y")
     if remove:
@@ -765,7 +765,7 @@ def _remove_workpackage(workpackage, args):
     # Ignore deleted/unstarted workpackages
     if workpackage.started:
         if not args.force:
-            inp = input(("Really remove \"{0}\" and its dependent " +
+            inp = input(('Really remove "{0}" and its dependent ' +
                              "workpackages (y/n):")
                             .format(workpackage.workpackage_dir))
             remove = inp.startswith("y")
@@ -797,11 +797,13 @@ def _configuration_exists(benchmark_folder):
     # DEPRECATED (BEGIN): Future versions will no longer support XML files
     xml_config = os.path.join(benchmark_folder,
                               jube.conf.CONFIGURATION_FILENAME)
-    if os.path.isfile(xml_config): return xml_config
+    if os.path.isfile(xml_config): 
+        return xml_config
     # DEPRECATED (END): Future versions will no longer support XML files
     database_config = os.path.join(benchmark_folder,
                                    jube.conf.DATABASE_FILENAME)
-    if os.path.isfile(database_config): return database_config
+    if os.path.isfile(database_config): 
+        return database_config
     # No configuration file found
     return False
 
@@ -812,11 +814,13 @@ def _workpackage_exists(benchmark_folder):
     # DEPRECATED (BEGIN): Future versions will no longer support XML files
     xml_workpackage = os.path.join(benchmark_folder,
                                    jube.conf.WORKPACKAGES_FILENAME)
-    if os.path.isfile(xml_workpackage): return xml_workpackage
+    if os.path.isfile(xml_workpackage): 
+        return xml_workpackage
     # DEPRECATED (END): Future versions will no longer support XML files
     database_workpackage = os.path.join(benchmark_folder,
                                         jube.conf.DATABASE_FILENAME)
-    if os.path.isfile(database_workpackage): return database_workpackage
+    if os.path.isfile(database_workpackage): 
+        return database_workpackage
     # No configuration file found
     return False
 
@@ -837,16 +841,16 @@ def gen_parser_conf():
           "default": 0}),
         (("--debug",),
          {"action": "store_true",
-          "help": 'use debugging mode'}),
+          "help": "use debugging mode"}),
         (("--force",),
          {"action": "store_true",
-          "help": 'skip version check'}),
+          "help": "skip version check"}),
         (("--strict",),
          {"action": "store_true",
-          "help": 'force need for correct version'}),
+          "help": "force need for correct version"}),
         (("--devel",),
          {"action": "store_true",
-          "help": 'show development related information'})
+          "help": "show development related information"})
     )
 
     return config
@@ -953,7 +957,7 @@ def gen_subparser_conf():
             ("--include-path",):
                 {"nargs": "+", "help": "directory containing include files"},
             ("-t", "--tag"):
-                {"nargs": '+', "help": "select tags"},
+                {"nargs": "+", "help": "select tags"},
             ("-o", "--only"):
                 {"nargs": "+", "metavar": "RESULT_NAME",
                  "help": "only create results given by specific name"},
@@ -980,7 +984,7 @@ def gen_subparser_conf():
         "help": "benchmark information",
         "func": info,
         "arguments": {
-            ('dir',):
+            ("dir",):
                 {"metavar": "DIRECTORY", "nargs": "?",
                  "help": "benchmark directory", "default": "."},
             ("-i", "--id"):
@@ -1006,7 +1010,7 @@ def gen_subparser_conf():
         "help": "show benchmark status",
         "func": status,
         "arguments": {
-            ('dir',):
+            ("dir",):
                 {"metavar": "DIRECTORY", "nargs": "?",
                  "help": "benchmark directory", "default": "."},
             ("-i", "--id"):
@@ -1020,7 +1024,7 @@ def gen_subparser_conf():
         "help": "show tag documentation",
         "func": tag,
         "arguments": {
-            ('dir',):
+            ("dir",):
                 {"metavar": "PATH", "nargs": "?",
                  "help": "path to input file or benchmark directory",
                  "default": "."},
@@ -1035,7 +1039,7 @@ def gen_subparser_conf():
         "help": "show benchmark data in gui",
         "func": gui,
         "arguments": {
-            ('dir',):
+            ("dir",):
                 {"metavar": "DIRECTORY", "nargs": "?",
                  "help": "benchmark directory", "default": "."},
             ("-i", "--id"):
@@ -1049,7 +1053,7 @@ def gen_subparser_conf():
         "help": "show filename of output",
         "func": output,
         "arguments": {
-            ('dir',):
+            ("dir",):
                 {"metavar": "DIRECTORY", "nargs": "?",
                  "help": "benchmark directory", "default": "."},
             ("-i", "--id"):
@@ -1073,9 +1077,9 @@ def gen_subparser_conf():
         "help": "comment handling",
         "func": manipulate_comments,
         "arguments": {
-            ('comment',):
+            ("comment",):
                 {"help": "comment"},
-            ('dir',):
+            ("dir",):
                 {"metavar": "DIRECTORY", "nargs": "?",
                  "help": "benchmark directory", "default": "."},
             ("-i", "--id"):
@@ -1083,7 +1087,7 @@ def gen_subparser_conf():
                  "nargs": "+"},
             ("-a", "--append"):
                 {"help": "append comment to existing one",
-                 "action": 'store_true'}
+                 "action": "store_true"}
         }
     }
 
@@ -1092,7 +1096,7 @@ def gen_subparser_conf():
         "help": "remove benchmark or workpackages",
         "func": remove_benchmarks,
         "arguments": {
-            ('dir',):
+            ("dir",):
                 {"metavar": "DIRECTORY", "nargs": "?",
                  "help": "benchmark directory", "default": "."},
             ("-i", "--id"):
@@ -1118,10 +1122,10 @@ def gen_subparser_conf():
         "help": "show benchmark logs",
         "func": show_log,
         "arguments": {
-            ('dir',):
+            ("dir",):
                 {"metavar": "DIRECTORY", "nargs": "?",
                  "help": "benchmark directory", "default": "."},
-            ('--command', "-c"):
+            ("--command", "-c"):
                 {"nargs": "+", "help": "show log for this command"},
             ("-i", "--id"):
                 {"help": "use benchmarks given by id",
@@ -1134,7 +1138,7 @@ def gen_subparser_conf():
         "help": "generate shell completion ",
         "func": complete,
         "arguments": {
-            ('--command-name', "-c"):
+            ("--command-name", "-c"):
                 {"nargs": 1,
                  "help": "name of command to be completed",
                  "default": [os.path.basename(sys.argv[0])]},
@@ -1151,7 +1155,7 @@ def _get_args_parser():
     for args, kwargs in gen_parser_conf():
         parser.add_argument(*args, **kwargs)
 
-    subparsers = parser.add_subparsers(dest="subparser", help='subparsers')
+    subparsers = parser.add_subparsers(dest="subparser", help="subparsers")
 
     subparser_configuration = gen_subparser_conf()
 
@@ -1183,11 +1187,11 @@ def _get_args_parser():
     # help subparser
     subparser["help"] = \
         subparsers.add_parser(
-            'help', help='command help',
+            "help", help="command help",
             formatter_class=argparse.RawDescriptionHelpFormatter,
             description="available commands or info elements: \n" +
             help_overview)
-    subparser["help"].add_argument('command', nargs='?',
+    subparser["help"].add_argument("command", nargs="?",
                                    help="command or info element")
     subparser["help"].set_defaults(func=command_help)
 

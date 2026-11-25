@@ -101,16 +101,6 @@ class File(object):
         return self._path
 
     @property
-    def source_dir(self):
-        """Return file source dir"""
-        return self._source_dir
-
-    @property
-    def target_dir(self):
-        """Return file source dir"""
-        return self._target_dir
-
-    @property
     def active(self):
         """Return file active status"""
         return self._active
@@ -164,7 +154,7 @@ class File(object):
         # Shell expansion
         paths = glob.glob(pathname)
         if (len(paths) == 0) and (not jube.conf.DEBUG_MODE):
-            raise RuntimeError("no files found using \"{0}\""
+            raise RuntimeError('no files found using "{0}"'
                                .format(pathname))
         for path in paths:
             # When using shell extensions, alternative filenames are not
@@ -195,11 +185,6 @@ class File(object):
         raise NotImplementedError()
 
     @property
-    def path(self):
-        """Return filepath"""
-        return self._path
-
-    @property
     def file_path_ref(self):
         """Get file path reference"""
         return self._file_path_ref
@@ -228,11 +213,6 @@ class File(object):
     def name(self):
         """Return alternative name"""
         return self._name
-    
-    @property
-    def active(self):
-        """Return active"""
-        return self._active
 
     def __repr__(self):
         return self._path
@@ -249,7 +229,7 @@ class Link(File):
             target_path = path
         else:
             target_path = os.path.relpath(path, os.path.dirname(new_file_path))
-        LOGGER.debug("  link \"{0}\" <- \"{1}\"".format(target_path, name))
+        LOGGER.debug('  link "{0}" <- "{1}"'.format(target_path, name))
         if not jube.conf.DEBUG_MODE and not os.path.exists(new_file_path):
             os.symlink(target_path, new_file_path)
 
@@ -283,7 +263,7 @@ class Copy(File):
 
     def create_action(self, path, name, new_file_path):
         """Copy file/directory to work_dir"""
-        LOGGER.debug("  copy \"{0}\" -> \"{1}\"".format(path, name))
+        LOGGER.debug('  copy "{0}" -> "{1}"'.format(path, name))
         if not jube.conf.DEBUG_MODE and not os.path.exists(new_file_path):
             if os.path.isdir(path):
                 shutil.copytree(path, new_file_path, symlinks=True)
@@ -343,7 +323,7 @@ class Prepare(jube.step.Operation):
         if self._stderr_filename is not None:
             do_data["stderr"] = self._stderr_filename
         if self._active != "true":
-            step_data["active"] = self._active
+            do_data["active"] = self._active
         if self._work_dir is not None:
             do_data["work_dir"] = self._work_dir
         db.insert("Prepare", do_data)

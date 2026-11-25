@@ -595,11 +595,6 @@ class Parameter(object):
         return self._value
     
     @property
-    def separator(self):
-        """Return separator"""
-        return self._separator
-    
-    @property
     def type(self):
         """Return datatype"""
         return self._type
@@ -757,7 +752,7 @@ class StaticParameter(Parameter):
         depending templates or unevaluated parameter inside"""
         return all([(param_name not in parameterset) or
                     ((not parameterset[param_name].is_template) and
-                     (not parameterset[param_name].mode in
+                     (parameterset[param_name].mode not in
                       jube.conf.ALLOWED_SCRIPTTYPES.union(
                           jube.conf.ALLOWED_ADVANCED_MODETYPES)))
                     for param_name in self._depending_parameter])
@@ -836,12 +831,12 @@ class StaticParameter(Parameter):
                     value = pre_script_value
                 else:
                     try:
-                        raise RuntimeError(("Cannot evaluate \"{0}\" for " +
-                                            "parameter \"{1}\": {2}").format(
+                        raise RuntimeError(('Cannot evaluate "{0}" for ' +
+                                            'parameter "{1}": {2}').format(
                             value, self.name, str(exception)))
                     except UnicodeDecodeError:
-                        raise RuntimeError(("Cannot evaluate \"{0}\" for " +
-                                            "parameter \"{1}\"").format(
+                        raise RuntimeError(('Cannot evaluate "{0}" for ' +
+                                            'parameter "{1}"').format(
                             value, self.name))
 
         # Run evaluation helper functions
@@ -876,13 +871,13 @@ class StaticParameter(Parameter):
         for var_name, var_value in re.findall(
                 r"^export (.+?)\s*=\s*?(.+?)?\s*?$", value, re.MULTILINE):
             if not var_value: # Exporting empty variables
-                env_str += "export {0}=\"\"\n".format(var_name)
+                env_str += 'export {0}=""\n'.format(var_name)
             elif (var_value[0] == "'" and var_value[-1] == "'") or \
-                    (var_value[0] == "\"" and var_value[-1] == "\""):
+                    (var_value[0] == '"' and var_value[-1] == '"'):
                 env_str += "export {0}={1}\n".format(var_name, var_value)
             else:
-                env_str += "export {0}=\"{1}\"\n".format(
-                    var_name, var_value.replace("\"", "\\\""))
+                env_str += 'export {0}="{1}"\n'.format(
+                    var_name, var_value.replace('"', '\\"'))
         return env_str
 
 

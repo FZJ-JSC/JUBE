@@ -21,7 +21,7 @@ from tkinter import ttk
 import tkinter as tk
 import jube.gui.tabs as tabs
 import math
-from jube.conf import BLUE, LIGHT_BLUE, GREY, LIGHT_GREY, WHITE, GREEN, YELLOW, RED
+from jube.conf import BLUE, LIGHT_BLUE, GREY, LIGHT_GREY, WHITE
 from jube.gui.sortabletreeview import SortableTreeview
 
 class Page(tk.Frame):
@@ -37,7 +37,7 @@ class Page(tk.Frame):
         self.bind_all("<Button-5>", self.on_y_mousewheel)
         self.bind_all("<Shift-Button-4>", self.on_x_mousewheel)
         self.bind_all("<Shift-Button-5>", self.on_x_mousewheel)
-        self.bind('<Configure>', self.configure_scrollregion)
+        self.bind("<Configure>", self.configure_scrollregion)
 
     def step_clicked(self, name):
         """Open the step page for the specified step"""
@@ -56,11 +56,11 @@ class Page(tk.Frame):
         It moves the content up/down"""
         parent = event.widget
         while parent:
-            if isinstance(parent, tk.Canvas) and not parent in self._y_stay:
+            if isinstance(parent, tk.Canvas) and parent not in self._y_stay:
                 if event.num == 4:
-                    parent.yview_scroll(-1, 'units')
+                    parent.yview_scroll(-1, "units")
                 elif event.num == 5:
-                    parent.yview_scroll(1, 'units')
+                    parent.yview_scroll(1, "units")
                 break
             else:
                 parent = parent.master
@@ -70,11 +70,11 @@ class Page(tk.Frame):
         It moves the content left/right"""
         parent = event.widget
         while parent:
-            if isinstance(parent, tk.Canvas) and not parent in self._x_stay:
+            if isinstance(parent, tk.Canvas) and parent not in self._x_stay:
                 if event.num == 4:
-                    parent.xview_scroll(-1, 'units')
+                    parent.xview_scroll(-1, "units")
                 elif event.num == 5:
-                    parent.xview_scroll(1, 'units')
+                    parent.xview_scroll(1, "units")
                 break
             else:
                 parent = parent.master
@@ -106,7 +106,7 @@ class MainPage(Page):
         self._tree_tag_docu = ttk.Treeview(self, 
                                       selectmode="none", 
                                       show="tree", 
-                                      style='Custom.Treeview')
+                                      style="Custom.Treeview")
         self._label_tag = tk.Label(self, 
                                    text="\nUsed Tags:", 
                                    font=("Arial", 11, "bold"), 
@@ -114,7 +114,7 @@ class MainPage(Page):
         self._tree_tag = ttk.Treeview(self, 
                                       selectmode="none", 
                                       show="tree", 
-                                      style='Custom.Treeview')
+                                      style="Custom.Treeview")
         self._label_comment = tk.Label(self, 
                                        bg=WHITE)
         self._notebook = ttk.Notebook(self)
@@ -219,7 +219,8 @@ class MainPage(Page):
                 level = level_len - 1
                 while(level >= 0 and depend not in [step.name for step in levels[level]]):
                     level = level -1
-                if level > j: j = level
+                if level > j: 
+                    j = level
             if j + 1== level_len:
                 levels[j + 1] = [step]
                 level_len = level_len + 1
@@ -244,7 +245,8 @@ class MainPage(Page):
                                   bg=LIGHT_BLUE)
                 self.bind_widget(label, self.step_clicked, i[1].name)
                 column = math.floor(max_columns/2)+2*(i[0]-math.floor(length/2))
-                if length % 2 == 0: column = column + 1
+                if length % 2 == 0: 
+                    column = column + 1
                 self._frames_steps[i[1].name] = self._canvas_steps.create_window(
                     column * 150, 2 * level * 50, 
                     window = label, 
@@ -484,7 +486,8 @@ class StepPage(Page):
         """Plots the dependent steps in the layout"""
         children = list()
         for step in self._benchmark._steps.values():
-            if (self._step.name in step.depend): children.append(step)
+            if (self._step.name in step.depend): 
+                children.append(step)
         for i, step in enumerate(children):
             label = tk.Button(self._children_canvas, 
                               text=step.name, 
@@ -556,7 +559,8 @@ class StepPage(Page):
                                     self._do_tree.winfo_reqwidth(),
                                     self._mid_canvas.winfo_width()-50) / 175)
         self._step_canvas.delete("all")
-        if wp_per_row == 0: wp_per_row+=1
+        if wp_per_row == 0:
+            wp_per_row+=1
         for i, wp in enumerate(self._benchmark._workpackages[self._step.name]):
             label = tk.Button(self._step_canvas, 
                               text="Workpackage " +str(wp.id), 
@@ -785,9 +789,9 @@ class WorkpackagePage(Page):
         # pack the widgets for the step information into the layout
         self._step_frame_label.pack(anchor="w", fill="both")
         self._step_label.pack(side="left", anchor="center")
-        self._step_button.pack(side='left', anchor="center")
+        self._step_button.pack(side="left", anchor="center")
         self._status.create_oval(1,1,21,21, fill=self._wp.status_color())
-        self._status.pack(side='left', anchor="center", padx=(20,0))
+        self._status.pack(side="left", anchor="center", padx=(20,0))
         self._step_tree.pack(anchor="w", fill="both", expand="True")
 
         # pack the widgets for the parametersets into the layout and fill the notebook
@@ -917,7 +921,8 @@ class WorkpackagePage(Page):
     def plot_frames(self):
         """Plots the iteration siblings of the current workpackage in the wp_canvas"""
         wp_per_row = math.floor((self._mid_canvas.winfo_width()-50)/175)
-        if wp_per_row == 0: wp_per_row += 1
+        if wp_per_row == 0: 
+            wp_per_row += 1
         self._wp_canvas.delete("all")
         for i, wp in enumerate([wp for wp in self._wp.iteration_siblings if wp.id != self._wp.id]):
             label = tk.Button(self._wp_canvas, 

@@ -19,7 +19,6 @@
 """Test the result figure example"""
 
 import unittest
-import sqlite3
 import os
 from examples_tests import TestCase
 
@@ -29,11 +28,11 @@ class TestResultFigureExample(TestCase.TestExample):
 
     @classmethod
     def setUpClass(cls):
-        '''
+        """
         Automatically called method before tests in the class are run.
 
         Create the necessary variables and paths for the specific example
-        '''
+        """
         cls._name = "result_figure"
         cls._stdout = ["x2: 0; y2: 10",
                        "x2: 2; y2: 11",
@@ -56,10 +55,10 @@ class TestResultFigureExample(TestCase.TestExample):
         super(TestResultFigureExample, cls)._execute_commands(["-r"])
 
     def test_for_equal_result_data(self):
-        '''
+        """
         Overwrites the original test (TestExample.test_for_equal_result_data())
         for the result output to allow an example specific test.
-        '''
+        """
         fig_names = [os.path.join(os.getcwd(),"group_fig.pdf"), "result/fig.png"]
         for run_path, command_wps in self._wp_paths.items():
             for fig_name in fig_names:
@@ -70,11 +69,11 @@ class TestResultFigureExample(TestCase.TestExample):
 
     @classmethod
     def tearDownClass(cls):
-        '''
+        """
         Automatically called method after all tests in the class have run.
 
         Deletes the run folder and all created files.
-        '''
+        """
         super(TestResultFigureExample, cls).setUpClass()
         group_fig_path = os.path.join(os.getcwd(),"group_fig.pdf")
         if os.path.exists(group_fig_path):

@@ -20,7 +20,6 @@
 import multiprocessing as mp
 import xml.etree.ElementTree as ET
 import xml.dom.minidom as DOM
-import logging
 import os
 import re
 import stat
@@ -157,7 +156,7 @@ class Benchmark(object):
         if self._db:
             try:
                 self._db.disconnect()
-            except:
+            except Exception:
                 pass
             self._db = None
 
@@ -674,7 +673,7 @@ class Benchmark(object):
 
                     # add wps to the parallel pool as long as they have the same name
                     while True:
-                        pool.apply_async(workpackage.run, args=('p',),
+                        pool.apply_async(workpackage.run, args=("p",),
                                          callback=collect_result, error_callback=log_e)
 
                         if not self._work_stat.empty():
@@ -692,17 +691,17 @@ class Benchmark(object):
                 else:
                     workpackage.run()
 
-            if run_parallel == True:
+            if run_parallel:
                 # merge parallel run log files into the main run log file and
                 # delete the parallel logs
-                log_fname = jube.log.LOGFILE_NAME.split('/')[-1]
+                log_fname = jube.log.LOGFILE_NAME.split("/")[-1]
                 filenames = [file for file in os.listdir(self.bench_dir)
-                             if file.startswith(log_fname.split('.')[0]) and
+                             if file.startswith(log_fname.split(".")[0]) and
                              file != log_fname]
-                filenames.sort(key=lambda o: int(re.split(r'_|\.', o)[1]))
-                with open(current_logfile_name, 'a') as outfile:
+                filenames.sort(key=lambda o: int(re.split(r"_|\.", o)[1]))
+                with open(current_logfile_name, "a") as outfile:
                     for fname in filenames:
-                        with open(os.path.join(self.bench_dir, fname), 'r') as infile:
+                        with open(os.path.join(self.bench_dir, fname), "r") as infile:
                             contents = infile.read()
                             outfile.write(contents)
                         os.remove(os.path.join(self.bench_dir, fname))
@@ -789,7 +788,7 @@ class Benchmark(object):
         if self._id < 0:
             self._id = jube.util.util.get_current_id(self._outpath) + 1
         if os.path.exists(self.bench_dir):
-            raise RuntimeError("Benchmark directory \"{0}\" already exists"
+            raise RuntimeError('Benchmark directory "{0}" already exists'
                                .format(self.bench_dir))
 
         os.makedirs(self.bench_dir)
@@ -874,9 +873,6 @@ class Benchmark(object):
         self.db.connect()
         try:
             self.db.start_transaction()
-            benchmark_data = {
-                "comment": self._comment
-            }
             self.db.update("Benchmark", {"comment": self._comment},
                              f"benchmark_id='{self._id}'")
             self.db.commit_transaction()
