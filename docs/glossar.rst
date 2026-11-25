@@ -25,17 +25,16 @@ Glossary
    output
       Shows path and content of the stdout and stderr files of the given benchmark.
 
-      If no benchmark id is given, last benchmark found in will be used.
+      If no benchmark id is given, last benchmark found in directory will be used. If benchmark directory is missing, current
+      directory will be used.
 
    remove
       The given benchmark will be removed.
 
-      If no benchmark id is given, last benchmark found in directory will be removed.
-
       Only the *JUBE* internal directory structure will be deleted.
       External files and directories will stay unchanged.
 
-      If no benchmark id is given, last benchmark found in directory will be used. If benchmark directory is missing, current
+      If no benchmark id is given, last benchmark found in directory will be removed. If benchmark directory is missing, current
       directory will be used.
 
    comment
@@ -96,6 +95,15 @@ Glossary
 
    complete
       Generate shell completion.
+
+   gui
+      show the configuration and workpackage information of a given benchmark
+
+      If no benchmark id is given, last benchmark found in directory will be used. If benchmark directory is missing, current
+      directory will be used.
+
+   jube-autorun
+      automates full benchmark execution, including steps that run asynchronously, e.g. in a batch system.
 
    benchmark_tag
       The main benchmark definition
@@ -197,7 +205,35 @@ Glossary
         * the name of the external set can differ to the local one by using ``init-with="filename.xml:external_name"``
 
       * patternsets can be used inside the analyser tag
-      * different sets, which are used inside the same analyser, must be compatible
+      * patternsets can be combined inside the analyser-tag, but they must be compatible:
+
+        * Two patternsets are compatible if the pattern intersection (given by the pattern-name), only contains
+          pattern based on the same definition
+        * These two sets are compatible:
+
+          .. code-block:: xml
+
+             <patternset name="set1">
+               <pattern name="test" type="int">.*? $jube_pat_int</pattern>
+               <pattern name="test2" type="int">Number: $jube_pat_int</pattern>
+             </patternset>
+             <patternset name="set2">
+               <pattern name="test" type="int">.*? $jube_pat_int</pattern>
+               <pattern name="test3" type="int">Digit: $jube_pat_int</pattern>
+             </patternset>
+
+        * These two sets are not compatible:
+
+          .. code-block:: xml
+
+             <patternset name="set1">
+               <pattern name="test" type="int">.*? $jube_pat_int</pattern>
+               <pattern name="test2" type="int">Number: $jube_pat_int</pattern>
+             </patternset>
+             <patternset name="set2">
+               <pattern name="test" type="int">Count: $jube_pat_int</pattern>
+               <pattern name="test3" type="int">Digit: $jube_pat_int</pattern>
+             </patternset>
 
    pattern_tag
       A pattern is used to parse your output files and create your result data.
@@ -206,6 +242,7 @@ Glossary
 
          <pattern name="..." default="..." unit="..." mode="..." type="..." dotall="...">...</pattern>
 
+      * ``name`` does not need to be unique within a patternset, but later definitions with the same ``name`` overwrite earlier ones.
       * ``unit`` is optional, will be used in the result table
       * ``mode`` is optional, allowed modes:
 
@@ -312,7 +349,7 @@ Glossary
       * ``type`` is optional (only used for sorting, default: ``string``)
       * ``mode`` is optional (used for script-types, default: ``text``)
       * ``separator`` is optional, default: ``,``
-      * ``export`` is optional, if set to ``true`` the parameter will be exported to the shell environment when using ``<do>``
+      * ``export`` is optional, if set to ``true`` the parameter will be exported to the shell environment of a step
       * ``unit`` is optional, will be used in the result table
       * if the text contains the given (or the implicit) separator, a template will be created
       * use of another parameter:
@@ -361,7 +398,7 @@ Glossary
       * ``cycle``: reevaluation in each cycle, but not at the begin of a new step (number of workpackages will stay unchanged)
       * ``always``: reevaluation in each step and cycle
 
-   fileset_tag
+   fileset_tag 
       A fileset is a container to store a bundle of links and copy commands.
 
       .. code-block:: xml
@@ -486,7 +523,7 @@ Glossary
 
         <iofile in="..." out="..." out_mode="..." />
 
-     * ``in`` and ``out`` filepath are relative to the current work directory for every single step (not relative to the path of the inputfile)
+     * ``in`` and ``out`` filepath are relative to the current work directory for every single step (not relative to the path of the input file)
      * ``in`` and ``out`` can be the same
      * ``out_mode`` is optional, can be ``w`` or ``a`` (default: ``w``)
 
@@ -545,7 +582,7 @@ Glossary
 
      * ``export="true"``
 
-       * the environment of the current step will be exported to an dependent step
+       * the environment of the current step will be exported to a directly dependent step
 
      * ``iterations`` is optional. All workpackages within this step will be executed multiple times if the iterations value is used.
      * ``cycles`` is optional. All ``<do>`` commands within the step will be executed ``cycles``-times
@@ -627,7 +664,7 @@ Glossary
      .. code-block:: xml
 
         <database name="..." primekeys="..." file="..." filter="...">
-          <key title="..." primekey="...">...</key>
+          <key title="..." primekey="..." format="...">...</key>
           ...
         </database>
 
@@ -658,6 +695,7 @@ Glossary
      * ``<key>`` can be specified in the database result and must contain an single parameter or pattern name.
 
        * ``title`` is optional: alternative key title. Used to define a custom database column name.
+       * ``format`` can contain a C like format string: e.g. ``format=".2f"``
        * ``primekey`` is optional: If primekey is set to true, the key is added to the database primekeys.
          (default: false) The ``primekeys`` attribute of the ``database``-tag is deprecated and will be removed.
 
@@ -838,7 +876,6 @@ Glossary
               +- 000000_compile (step: just an example, can be arbitrary chosen)
                  |
                  +- work (user environment)
-                 +- done (workpackage finished information file)
                  +- ...  (more jube internal information files)
               +- 000001_execute
                  |
@@ -849,8 +886,7 @@ Glossary
                  +- ...
               +- 000002_execute
               +- result (result data)
-              +- configuration.xml (benchmark configuration information file)
-              +- workpackages.xml (workpackage graph information file)
+              +- database.db (benchmark configuration and workpackage information)
               +- analyse.xml (analyse data)
            +- 000001 (determined through benchmark-id)
               |
@@ -878,7 +914,11 @@ Glossary
              ...
            </selection>
            <!-- optional must-have tag specification -->
-           <check_tags>...</check_tags>
+           <tags forced="">
+             <check_tags>...</check_tags>
+             <tag name="">...</tag>
+             ...
+           </tags>
            <!-- global sets -->
            <parameterset name="">...</parameterset>
            <substituteset name="">...</substituteset>
@@ -928,8 +968,11 @@ Glossary
            tag: ...
 
          # optional must-have tag specification
-         check_tags:
-           ...
+         tags:
+           check_tags: ...
+           forced: ...
+           tag:
+             ...
 
          # global sets
          parameterset: 
@@ -1004,10 +1047,12 @@ Glossary
         * ``$jube_wp_parent_<parent_name>_id``: workpackage id of selected parent step
         * ``$jube_wp_relpath``: relative path to workpackage work directory (relative towards configuration file)
         * ``$jube_wp_abspath``: absolute path to workpackage work directory
-        * ``$jube_wp_envstr``: a string containing all exported parameter in shell syntax::
+        * ``$jube_wp_envstr``: a string containing all exported **parameter** in shell syntax::
 
             export par=$par
             export par2=$par2
 
-        * ``$jube_wp_envlist``: list of all exported parameter names
+          It does **not** contain manually exported variables in a ``<do>``, e.g. ``<do>export XYZ=123</do>``, or the exported environment of a step!
+
+        * ``$jube_wp_envlist``: list of all exported **parameter** names
         * ``$jube_wp_cycle``: id of current step cycle (starts at 0)

@@ -25,8 +25,8 @@ ALLOWED_MODETYPES = set(["text"]).union(ALLOWED_SCRIPTTYPES).union(
     ALLOWED_ADVANCED_MODETYPES)
 DEBUG_MODE = False
 VERBOSE_LEVEL = 0
-UPDATE_VERSION_URL = "http://apps.fz-juelich.de/jsc/jube/source/version"
-UPDATE_URL = "http://apps.fz-juelich.de/jsc/jube/source/download.php"
+UPDATE_VERSION_URL = "http://apps.fz-juelich.de/jsc/jube/version"
+UPDATE_URL = "http://apps.fz-juelich.de/jsc/jube/download.php"
 STANDARD_SHELL = "/bin/sh"
 EXIT_ON_ERROR = False
 
@@ -43,11 +43,11 @@ PREPROCESS_MAX_ITERATION = 10
 
 # filenames
 DATABASE_FILENAME = "database.db"
-WORKPACKAGE_DONE_FILENAME = "done" #DEPRECATED
+WORKPACKAGE_DONE_FILENAME = "done"  # DEPRECATED
 WORKPACKAGE_ERROR_FILENAME = "error"
 DO_LOG_FILENAME = "do_log"
-CONFIGURATION_FILENAME = "configuration.xml" #DEPRECATED
-WORKPACKAGES_FILENAME = "workpackages.xml" #DEPRECATED
+CONFIGURATION_FILENAME = "configuration.xml"  # DEPRECATED
+WORKPACKAGES_FILENAME = "workpackages.xml"  # DEPRECATED
 ANALYSE_FILENAME = "analyse.xml"
 RESULT_DIRNAME = "result"
 ENVIRONMENT_INFO = "jube_environment_information.dat"

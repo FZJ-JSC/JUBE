@@ -475,3 +475,55 @@ Check *JUBE* version
 
 ``-h``, ``--help``
    show command help information
+
+.. index:: gui
+
+gui
+~~~~~~
+
+show the configuration and workpackage information of a given benchmark
+
+.. code-block:: none
+
+   jube gui [-h] [-i ID] [PATH]
+
+``-h``, ``--help``
+   show command help information
+
+``-i ID [ID ...]``, ``--id ID [ID ...]``
+   |ID_DESCRIPTION|
+
+``PATH``
+   path to input file or directory which contains benchmarks, default: .
+
+.. index:: jube-autorun
+
+jube-autorun
+~~~~~~~~~~~~
+
+automate full benchmark execution, including steps that run asynchronously, e.g. in a batch system.
+
+.. code-block:: none
+
+   jube-autorun [-r ARG] [-c ARG] [-a ARG] [-s ARG] [-p ARG] [-o] FILE
+
+``-r ARG``
+   additional run arguments (see ``jube run`` command)
+
+``-c ARG``
+   additional continue arguments (see ``jube continue`` command)
+
+``-a ARG``
+   additional analyse arguments (see ``jube analyse`` command)
+
+``-s ARG``
+   additional result arguments (see ``jube result`` command)
+
+``-p ARG``
+   progress check interval in seconds (default: ``30``)
+
+``-o``
+   only show result output
+
+``FILE``
+   input file

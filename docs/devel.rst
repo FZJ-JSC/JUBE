@@ -51,6 +51,7 @@ Coding standards
   * must be added to schema files
   * must be documented and there must be a small example
   * must be covered by tests
+  * must be included in the gui
 
 Pylint
 ------
@@ -104,20 +105,25 @@ Documentation creation
 Inside the ``docs`` directory you can use::
 
    >>> make html        #create html docu files
-   >>> make pdflatex    #create pdf  docu file
+   >>> make latexpdf    #create pdf  docu file
    >>> make update_help #update jube command line help
 
-Create distribution
+Build distribution
 -------------------
 
-Inside the main *JUBE* directory you can use::
+To build the distribution files and store them in the ``dist/`` directory, run the following command::
 
-   >>> python setup.py sdist
+   >>> hatch build
 
-to update the ``tar.gz`` file inside the dist directory.
+Before building:
 
-* Check version before running ``sdist``
+* Check version with ``hatch version``
 * Store a completely new mayor version inside the tags area of the repository
+
+Installation: After building, install the package using::
+
+   >>> pip install dist/<file-name>
+
 
 Database documentation
 ----------------------

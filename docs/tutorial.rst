@@ -33,19 +33,7 @@ Installation
 
 Requirements: *JUBE* needs **Python 3.2** (or any higher version)
 
-If you plan to use *YAML* based *JUBE* input files, you have to add the `pyyaml` module `<https://pyyaml.org>`_ to
-your *Python* module library. Additionally the `ruamel.yaml` module `<https://pypi.org/project/ruamel.yaml>`_ is optional. If installed it is used to verify the validity of the *YAML* files.
-If you want to use the figure result option, you have to install the matplotlib package. Installation instructions can be found at https://matplotlib.org/stable/install/index.html.
-
 To use the *JUBE* command line tool, the ``PYTHONPATH`` must contain the position of the *JUBE* package. This can be achieved in different ways:
-
-* You can use the **installation script** to copy all files to the right position (preferred)::
-
-   >>> python setup.py install --user
-
-  This will install the *JUBE* package files and executables to your ``$HOME/.local`` directory. Instead of ``--user`` also a user
-  specific ``--prefix`` option is available. Here you might have to set the ``PYTHONPATH`` environment variable first
-  (this will be mentioned during the install process).
 
 * You can utilize ``pip[3]`` to take care of the installation process (including the download) ::
 
@@ -114,7 +102,7 @@ features and you can select your more preferred input format.
 The following sections will always show all examples using both formats. However the explanations will mostly stick to the *XML* format but can be easily transferred
 to the *YAML* solution.
 
-Both formats depends on a specific special character handling. More details can be found in the following FAQ sections:
+Both formats depend on a specific special character handling. More details can be found in the following FAQ sections:
 
 * :ref:`XML_character_handling`
 * :ref:`YAML_character_handling`
@@ -233,12 +221,10 @@ Inside the benchmark directory you will see the following structure:
    |
    +- 000000               # the benchmark id
       |
-      +- configuration.xml # the stored benchmark configuration
-      +- workpackages.xml  # workpackage information
+      +- database.db       # the stored benchmark configuration and workpackage information
       +- run.log           # log information
       +- 000000_say_hello  # the workpackage
          |
-         +- done           # workpackage finished marker
          +- work           # user sandbox folder
             |
             +- stderr      # standard error messages of used shell commands
@@ -265,6 +251,14 @@ Another useful command is the ``info`` command. It will show you information con
    >>> jube info <benchmark-directory> -- id <id>
    # display information about a step inside the given benchmark
    >>> jube info <benchmark-directory> -- id <id> --step <stepname>
+
+If you would like more information about your existing benchmarks and their configuration, you can use the ``gui`` command. 
+It opens a graphical user interface with all the information about the benchmark configuration and the workpackages that have been created::
+
+   # open the gui for the latest benchmark
+   >>> jube gui <benchmark-directory>
+   # open the gui for a given benchmark
+   >>> jube gui <benchmark-directory> -- id <id>
 
 The third, also very important, functionality is the **logger**. Every ``run``, ``continue``, ``analyse``
 and ``result`` execution will produce log information inside your benchmark directory.
@@ -444,11 +438,9 @@ The resulting directory-tree will be:
    |
    +- 000000               # the benchmark id
       |
-      +- configuration.xml # the stored benchmark configuration
-      +- workpackages.xml  # workpackage information
+      +- database.db       # the stored benchmark configuration and workpackage information
       +- 000000_sub_step   # the workpackage ($number = 1, $zahl = 2)
          |
-         +- done           # workpackage finished marker
          +- work           # user sandbox folder
             |
             +- stderr      # standard error messages of used shell commands

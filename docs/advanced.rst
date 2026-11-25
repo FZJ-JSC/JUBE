@@ -305,8 +305,8 @@ The include file ``include_data.yaml``:
 .. literalinclude:: ../examples/include/include_data.yaml
    :language: yaml
 
-All files which contain data to be included must use the *XML*-format. The include files can have a user specific structure (there can be no valid
-*JUBE* tags like ``<dos>``), but the structure must be allowed by the searching mechanism (see below). The resulting file must have a valid *JUBE* structure.
+The include files can have a user specific structure (there can be no valid *JUBE* tags like ``<dos>``), but the structure must be allowed by the 
+searching mechanism (see below). The resulting file must have a valid *JUBE* structure.
 
 The main file ``main.xml``:
 
@@ -425,9 +425,8 @@ so that an error is thrown if a tag is not documented.
 
 All ``<elements>`` which contain a special ``tag="..."`` attribute will be hidden if the value of the tag evaluates to ``false``.
 This means that JUBE will ignore the elements with these tags in its internal processing.
-Caution: This can lead to erroneous execution if you forget to set the necessary tags for execution, as JUBE will ignore e.g. a ``<parameter>`` provided with the corresponding ``tag`` attribute that evaluates to false.
 
-Careful: This can lead to erroneous execution if you forget to set the necessary tags for execution, as JUBE will no longer consider e.g. parameters provided with the corresponding ``tag`` attribute.
+Caution: This can lead to erroneous execution if you forget to set the necessary tags for execution, as JUBE will ignore e.g. a ``<parameter>`` provided with the corresponding ``tag`` attribute that evaluates to false.
 
 To ensure that the user of the script specifies the necessary tag values that the script needs for successful execution, the ``check_tag`` element (added with JUBE version 2.6.0) can be used.
 It allows you to define tag values that must be specified when the script is called in order for it to run successfully.
@@ -582,11 +581,9 @@ You will get the following directory structure:
    |
    +- 000000               # the benchmark id
       |
-      +- configuration.xml # the stored benchmark configuration
-      +- workpackages.xml  # workpackage information
+      +- database.db       # the stored benchmark configuration and workpackage information
       +- 000000_a_step     # the first workpackage
          |
-         +- done           # workpackage finished marker
          +- work           # user sandbox folder
             |
             +- stderr      # standard error messages of used shell commands
@@ -627,7 +624,7 @@ will be available inside the next ``<do>`` within the same ``<step>``.
 By using ``export="true"`` inside of a ``<parameter>`` you can export additional variables to your *Shell* environment. Be aware that this example uses
 ``$$`` to explicitly use *Shell* substitution instead of *JUBE* substitution.
 
-You can also export the complete environment of a step to a dependent step by using ``export="true"`` inside of ``<step>``.
+You can also export the complete environment of a step to a directly dependent step by using ``export="true"`` inside of ``<step>``.
 
 .. index:: parameter dependencies
 
@@ -803,8 +800,6 @@ itself is still executed). In the given example the output will be:
    2
    3
 
-In contrast to the iterations, all executions for the cycle feature take place inside of the same folder.
-
 .. index:: parallel
 
 .. _parallel_workpackage:
@@ -894,25 +889,25 @@ The ``database`` tag takes the argument ``name``. ``name`` is also the name of t
 .. code-block:: none
 
    >>> sqlite3 -header -table bench_run/000000/result/results.dat 'SELECT * FROM results'
-   +--------+------------+
-   | number | number_pat |
-   +--------+------------+
-   | 1      | 1          |
-   | 2      | 2          |
-   | 4      | 4          |
-   +--------+------------+
+   +--------+-----+
+   | number | NUM |
+   +--------+-----+
+   | 1      | 1   |
+   | 2      | 2   |
+   | 4      | 4   |
+   +--------+-----+
 
 The ``key`` tag adds columns to the database table having the same type as the corresponding ``parameter`` or ``pattern``. Information of columns of the database table ``results`` can be shown as follows.
 
 .. code-block:: none
 
    >>> sqlite3 -header -table bench_run/000000/result/results.dat 'PRAGMA table_info(results)'
-   +-----+------------+------+---------+------------+----+
-   | cid |    name    | type | notnull | dflt_value | pk |
-   +-----+------------+------+---------+------------+----+
-   | 0   | number     | int  | 0       |            | 1  |
-   | 1   | number_pat | int  | 0       |            | 2  |
-   +-----+------------+------+---------+------------+----+
+   +-----+--------+------+---------+------------+----+
+   | cid |  name  | type | notnull | dflt_value | pk |
+   +-----+--------+------+---------+------------+----+
+   | 0   | number | INT  | 0       |            | 2  |
+   | 1   | NUM    | INT  | 0       |            | 1  |
+   +-----+--------+------+---------+------------+----+
 
 The ``file`` argument takes a relative (to the current working directory) or absolute path to an alternative/user-defined location for the database file. Assuming that ``file="result_database.dat"`` was set in the above example, a file named ``result_database.dat`` would be created in the current working directory where ``jube result`` was invoked, containing a database named ``results``, and the file ``bench_run/000000/result/results.dat`` would no longer contain the database, but the path specified in the ``file`` attributes.
 
@@ -957,11 +952,21 @@ A ``figure`` consists of one or more plots, which then contain individual ``data
 
 In total, JUBE supports five different types of plots: ``line``, ``scatter``, ``stem``, ``step`` and ``bar``. For line, scatter, and bar plots, the appearance can be further customized using various style attributes like ``marker`` or ``linestyle``.
 
-The figure named “fig” in the example therefore generates six subplots: five of them show one of the plot types and one is empty because no sixth plot was defined in the configuration file.
+The figure named ``fig`` in the example therefore generates six subplots: five of them show one of the plot types and one is empty because no sixth plot was defined in the configuration file.
+
+.. image:: images/fig.png
+   :alt: plot that was generated by the figure named ``fig`` in the example
+   :align: center
+   :width: 80%
 
 In addition, data can also be grouped for plotting, as shown in the figure named ``groupby_fig``. The values of the parameter or pattern used for grouping are then automatically used as labels in a legend.
 
 So in the figure named ``groupby_fig`` three lines are drawn in the defined plot, one for each value of the pattern ``type_pat``
+
+.. image:: images/group_fig.png
+   :alt: plot that was generated by the figure named ``groupby_fig`` in the example
+   :align: center
+   :width: 80%
 
 Best practice: If you want to use dates/times on the x-axis, it is best to use the ISO 8601 datetime format, as the lexicographical sorting works correctly for this format.
 
