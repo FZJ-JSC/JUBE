@@ -158,7 +158,7 @@ copy_tag
 
    * "active" is optional
 
-     * can be set to "true" or "false" or any *Python* parsable bool
+     * can be set to "true" or "false" or any *Python* parseable bool
        expression to enable or disable the single command
 
      * *parameter* are allowed inside this attribute
@@ -311,6 +311,77 @@ do_tag
 
      * "$jube_wp_..." - parameter cannot be used inside the shared
        command
+
+figure_tag
+   A figure result type
+
+      <figure name="..." title="..." savefig="..." showfig="..." filter="..." nrows="..." ncols="...">
+        <plot xlabel="..." ylabel="..." legend="..." xscale="..." yscale="...">
+          <data x="..." y="..." label="..." type="..." sort="..."/>
+          <data x="..." y="..." label="..." type="..." color="..." marker="..." linestyle="..."/>
+          <data x="..." y="..." groupby="..."/>
+          ...
+        </plot>
+        ...
+      </figure>
+
+   * "title" is optional: figure title
+
+   * "savefig" is optional: can be used to specify a different output
+     file.
+
+   * "showfig" is optional (default: "true")
+
+   * "filter" is optional, it can contain a bool expression to show
+     only specific result entries
+
+   * "nrows" (default: "1") and "ncols" are optional: They can be used
+     to specify the layout of subplots. If only one of both is given,
+     the other value will be calculated automatically depending on the
+     number of "<plot>"-tags.
+
+   * "<plot>" can be specified in the figure result and can contain
+     the data that will be plotted.
+
+     * "legend" is optional (default: "false")
+
+     * "xscale" and "yscale" are optional: They can be used to scale
+       the x- or y-axis of the plot. Allowed scale options: "linear",
+       "log", "logit", "symlog" (default: "linear")
+
+     * "xlabel" and "ylabel" are optional: They can be used to define
+       labels for the x- and y-axis
+
+     * "<data>" can contain the specific data that will be plotted.
+
+       * "x" and "y" can contain the name of a pattern or the name of
+         a parameter. All parameters/patterns for the attribute "x" of
+         the "<data>" tags within a plot should either have the type
+         "string" OR a numeric type ("int", "float"). As soon as one
+         of the parameters/patterns for "x" is of type "string", the
+         "x" values of all "<data>" tags are interpreted as strings
+         (the same applies to the "y" attribute).
+
+       * "label" is optional: It can be used to define a label for the
+         legend
+
+       * "type" is optional. Allowed plot types: "line", "scatter",
+         "bar", "stem", "step" (default: "line")
+
+       * "color", "marker" and "linestyle" are optional, but are only
+         allowed if the types "line", "scatter" or "bar" are used
+
+       * "groupby" is optional: It can contain the name of a pattern
+         or the name of a parameter
+
+       * "sort" is optional (default: "false"): It is used to sort the
+         values of the specified parameter/pattern for the "x"
+         attribute. Parameter/Pattern of type "string" will be sorted
+         lexicographical and parameter/pattern of type "int" or
+         "float" will be sorted numerically
+
+   * Unlike the result table, the unit attribute of a parameter or
+     pattern is not taken into account.
 
 fileset_tag
    A fileset is a container to store a bundle of links and copy
@@ -585,7 +656,7 @@ link_tag
 
    * "active" is optional
 
-     * can be set to "true" or "false" or any *Python* parsable bool
+     * can be set to "true" or "false" or any *Python* parseable bool
        expression to enable or disable the single command
 
      * *parameter* are allowed inside this attribute
@@ -772,8 +843,8 @@ parameterset_tag
    * "duplicate" is optional and of relevance, if there are more than
      one parameter definitions with the same name within one
      parameterset. This "duplicate" option has lower priority than the
-     "duplicate" option of the parameters. "duplicate" must contain one
-     of the following three options:
+     "duplicate" option of the parameters. "duplicate" must contain
+     one of the following three options:
 
      * "replace" (default): Parameters with the same name are
        overwritten
@@ -861,7 +932,7 @@ prepare_tag
 
    * "active" is optional
 
-     * can be set to "true" or "false" or any *Python* parsable bool
+     * can be set to "true" or "false" or any *Python* parseable bool
        expression to enable or disable the single command
 
      * *parameter* are allowed inside this attribute
@@ -898,6 +969,7 @@ result_tag
         <table>...</table>
         <syslog>...</syslog>
         <database>...</database>
+        <figure>...</figure>
         ...
       </result>
 
@@ -1019,7 +1091,7 @@ step_tag
 
    * "active" is optional
 
-     * can be set to "true" or "false" or any *Python* parsable bool
+     * can be set to "true" or "false" or any *Python* parseable bool
        expression to enable or disable the single command
 
      * *parameter* are allowed inside this attribute
