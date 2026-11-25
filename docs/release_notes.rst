@@ -21,9 +21,9 @@
 Release notes
 =============
 
-[UNRELEASED]
-~~~~~~~~~~~~
-Release: XXXX-XX-XX
+Version 3.0.0
+~~~~~~~~~~~~~
+Release: 2026-11-25
 
 * Added: A database interface that stores the initial configuration and workpackage information in a database
 
