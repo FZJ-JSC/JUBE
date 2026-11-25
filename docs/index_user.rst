@@ -23,6 +23,7 @@ Welcome to JUBE's documentation!
    :maxdepth: 4
    
    introduction
+   transition
    tutorial
    advanced
    faq

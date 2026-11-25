@@ -21,80 +21,123 @@
 Release notes
 =============
 
-[UNRELEASED]
-~~~~~~~~~~~~
-Release: XXXX-XX-XX
+Version 3.0.0
+~~~~~~~~~~~~~
+Release: 2026-11-25
 
-* Added: `jube gui` command to display the configuration and workpackage information in a GUI.
-* Added: New result type `<figure>` to plot the result data with the Python package `matplotlib`.
-* Added: Example for the new result type `<figure>`
-* Added: Documentation for the new command `jube gui` and the new result type `<figure>`
-* Added: Linter `ruff` for better code-quality
-* Added: A database interface that stores the initial configuration and workpackage information in a database
-* Added: Tests for the new database interface
-* Added: Documentation for the script `jube-autorun`
-* Changed: the result type `<database>` now uses the new database interface
-* Changed: Removed deprecated attribute `primekeys` in the example `result_database` and used the attribute `primekey` instead
-* Deprecated: `configuration.xml` and `workpackages.xml` will no longer be supported in future versions. They have been replaced by a database that stores the initial configuration and workpackage information. Running an old benchmark with this version results in an automatic conversion from the xml-files to the database.
-* Deprecated: done files will no longer be supported in future versions. Instead, the status of workpackages will be stored in the new database
-* Removed: `configuration.xml` and `workpackages.xml` are no longer created to store the initial configuration and workpackage information. Instead, the information is stored in the new database
-* Removed: Python 2 is no longer supported
-* Removed: Installation via `setup.py` is no longer supported. You can still install JUBE via `pip[3]`
-* Fixed: Fixed escape sequence SyntaxWarning on Python 3.12. 
-* Fixed: Typos in multiple files
-* Fixed: Shadowing of some built-in Python functions
-* Fixed: Bug regarding the `primekey` and the `title` attribute of `<database><key>` 
-* Fixed: URLs for the `jube update` command
+* Added: A database interface that stores the initial configuration and workpackage information in a database.
+
+  * Added: Tests for the new database interface.
+  * Changed: the result type ``<database>`` now uses the new database interface.
+  * Deprecated: ``configuration.xml`` and ``workpackages.xml`` will no longer be supported in future versions
+    They have been replaced by a database that stores the initial configuration and workpackage information
+    Running an old benchmark with this version results in an automatic conversion from the xml-files to the database.
+  * Deprecated: internal ``done`` files, that stored the status of workpackages, will no longer be supported in future versions.
+    Instead, the status of workpackages will be stored in the new database.
+
+* Added: ``jube gui`` command to display the configuration and workpackage information in a GUI. See also: :ref:`gui`.
+
+  * Added: Documentation for the new command ``jube gui``.
+
+* Added: New result type ``<figure>`` to plot the result data with the Python package ``matplotlib``. See also: :ref:`result_figure`.
+
+  * Added: Example and documentation for the new result type ``<figure>``.
+
+* Added: Linter ``ruff`` for better code-quality.
+* Added: Documentation for the script :ref:`jube-autorun`.
+* Changed: Removed deprecated attribute ``primekeys`` in the example ``result_database`` and used the attribute ``primekey`` instead.
+* Removed: Installation via ``setup.py`` is no longer supported. You can still install JUBE via ``pip[3]``.
+* Fixed: Fixed escape sequence SyntaxWarning on Python 3.12.
+* Fixed: Typos in multiple files.
+* Fixed: Shadowing of some built-in Python functions.
+* Fixed: URLs for the ``jube update`` command.
+
+
+**What is the biggest change?**
+
+    Previously, JUBE wrote many small files to the file system during a benchmark run. These included  the ``configuration.xml`` and ``workpackage.xml`` files, one ``done`` file per workpackage and a temporary ``done`` file per ``<do>``-operation within a workpackage. Now, the content of all these files is stored in a separate (SQLite) database for each benchmark run.
+
+**Advantages of the change**
+
+    Storing this data in a database eliminates the constant writing of many small files and improves performance and storage requirements, especially for benchmarks with many workpackages. On average, JUBE now requires only about a third of the previous disk space and runs approximately three times faster in serial execution. In addition to these efficiency gains, the database also improves data consistency and persistency.
+
+**What does this mean for you?**
+
+Benchmarks created with older JUBE versions (<= 2.7.1)
+
+    Benchmarks created with an older JUBE version (<= 2.7.1) are automatically converted to the new database scheme the first time you run any of the following commands on them: ``comment``, ``analyse``, ``result``, ``continue``, ``gui``, ``status``, ``remove``, ``output``, ``tag``  or ``info -i``. This conversion cannot be undone and the XML files (``configuration.xml`` and ``workpackage.xml``) as well as the ``done`` files will no longer be available afterwards.
+
+    You therefore need to decide between the following two options:
+
+    1. Our recommendation: If you want to keep old benchmark runs fully unchanged for reproducibility and preserve the XML files, do not run any of those commands with the new version on those old benchmarks. Instead, continue to use an old JUBE version (<= 2.7.1) for all JUBE commands that you want to execute on those benchmarks. While a few commands in version 3.0.0 (e.g. ``info`` without ``-i`` or ``log``) do not trigger the conversion, we do not recommend running them on old benchmarks.
+    2. Alternative: Run one of the JUBE commands listed above with version 3.0.0 on an old benchmark to convert the data to the new database scheme. JUBE will then prompt you to confirm or decline the conversion. You should consider creating a backup before triggering the conversion.
+
+Inspecting configuration and workpackage data
+
+    As the ``configuration.xml`` and ``workpackage.xml`` files are automatically converted to the database, it will no longer be possible to inspect these files. Instead, use the JUBE commands, e.g. ``output``, ``info``, ``tag`` or the new command ``gui``. If necessary, you can also inspect the database using SQLite commands.
+
+    - List all tables in the database:
+
+      .. code-block:: bash
+
+         sqlite3 bench_run/000000/jube_run_state.db '.tables'
+
+    - Show the contents of a specific table, e.g. ``Parameterset``:
+
+      .. code-block:: bash
+
+         sqlite3 -header -table bench_run/000000/jube_run_state.db 'SELECT * FROM Parameterset'
+
 
 Version 2.7.1
 ~~~~~~~~~~~~~
 Release: 2024-05-30
 
-* Added: GitLab-CI tests for `make` commands.
-* Added: `jube continue` test for tagging example.
-* Fixed: Only in the case of `jube run`, check that there is a tag attribute description for tags that are not used in the input file.
-* Fixed: Glossar and `jube help`.
+* Added: GitLab-CI tests for ``make`` commands.
+* Added: ``jube continue`` test for tagging example.
+* Fixed: Only in the case of ``jube run``, check that there is a tag attribute description for tags that are not used in the input file.
+* Fixed: Glossar and ``jube help``.
 
 Version 2.7.0
 ~~~~~~~~~~~~~
 Release: 2024-05-21
 
-* Added: New `<tags>` tag, which includes the `<tag>` tag to write a description for each tag specified in the input file.
-* Added: New command `jube tag` to print out the tag description of a given input file or benchmark directory.
-* Added: A new operator `^` (exclusive disjunction (`xor`)) for the `tag` attribute and `<check_tags>`.
-* Added: New `primekey` attribute for the `key`-tag of the `database` to define whether this `key` is a primary key of the database or not. Can be set to `true` or `false` (default: `false`).
-* Added: New environment variable `JUBE_VERBOSE` to set the verbosity level.
+* Added: New ``<tags>`` tag, which includes the ``<tag>`` tag to write a description for each tag specified in the input file.
+* Added: New command ``jube tag`` to print out the tag description of a given input file or benchmark directory.
+* Added: A new operator ``^`` (exclusive disjunction (``xor``)) for the ``tag`` attribute and ``<check_tags>``.
+* Added: New ``primekey`` attribute for the ``key``-tag of the ``database`` to define whether this ``key`` is a primary key of the database or not. Can be set to ``true`` or ``false`` (default: ``false``).
+* Added: New environment variable ``JUBE_VERBOSE`` to set the verbosity level.
 * Added: Warning when the current verbosity level from the command line or environment variable is out of range.
-* Added: New environment variable `JUBE_BENCHMARK_OUTPATH` to set the benchmark outpath.
-* Added: New command line option `--outpath` of `jube run` to specify the benchmark outpath.
-* Changed: The `jube info` command now also shows information about all sets, steps, analyser and result from the `configuration.xml`.
-* Changed: The `outpath` attribute of the `<benchmark>` tag no longer needs to be specified in the input file if either the command line option `--outpath` is set or the new environment variable `JUBE_BENCHMARK_OUTPATH` is used. The command line option overrides the environment variable, which in turn overrides the attribute in the input file.
-* Changed: The modified convert type warning is only logged to the `analyse.log` file and no longer printed to the console output.
-* Changed: If the `title` attribute of a `<database>` `<key>` is set, then this title is used as the name of the database column instead of the parameter or pattern name.
-* Changed: The `<check_tags>` tag is now a subelement of the new `<tags>` tag.
-* Changed: Changed the name of the source directory from `jube2` to `jube` and adapted the code to the name change. The links to the documentation on the websites have also been adjusted accordingly.
-* Deprecated: The `primekeys` attribute of the `<database>` is no longer supported. Use the new `primekey` attribute of the `<database>` `<key>` instead.
-* Deprecated: `<check_tags>` will no longer be supported on a global level. Instead, it should be specified in the `<tags>` tag.
-* Removed: Comma character (`,`) is no longer supported in `<check_tags>` and the `tag` attribute. Instead use `|`, `^` `+` and `!`.
-* Fixed: Allow YAML scripts to include a list of nested parametersets with `!include`.
-* Fixed: Allow YAML scripts to use the `tag` attribute in the `<path>` of the `<include-path>`-tag.
+* Added: New environment variable ``JUBE_BENCHMARK_OUTPATH`` to set the benchmark outpath.
+* Added: New command line option ``--outpath`` of ``jube run`` to specify the benchmark outpath.
+* Changed: The ``jube info`` command now also shows information about all sets, steps, analyser and result from the ``configuration.xml``.
+* Changed: The ``outpath`` attribute of the ``<benchmark>`` tag no longer needs to be specified in the input file if either the command line option ``--outpath`` is set or the new environment variable ``JUBE_BENCHMARK_OUTPATH`` is used. The command line option overrides the environment variable, which in turn overrides the attribute in the input file.
+* Changed: The modified convert type warning is only logged to the ``analyse.log`` file and no longer printed to the console output.
+* Changed: If the ``title`` attribute of a ``<database>`` ``<key>`` is set, then this title is used as the name of the database column instead of the parameter or pattern name.
+* Changed: The ``<check_tags>`` tag is now a subelement of the new ``<tags>`` tag.
+* Changed: Changed the name of the source directory from ``jube2`` to ``jube`` and adapted the code to the name change. The links to the documentation on the websites have also been adjusted accordingly.
+* Deprecated: The ``primekeys`` attribute of the ``<database>`` is no longer supported. Use the new ``primekey`` attribute of the ``<database>`` ``<key>`` instead.
+* Deprecated: ``<check_tags>`` will no longer be supported on a global level. Instead, it should be specified in the ``<tags>`` tag.
+* Removed: Comma character (``,``) is no longer supported in ``<check_tags>`` and the ``tag`` attribute. Instead use ``|``, ``^`` ``+`` and ``!``.
+* Fixed: Allow YAML scripts to include a list of nested parametersets with ``!include``.
+* Fixed: Allow YAML scripts to use the ``tag`` attribute in the ``<path>`` of the ``<include-path>``-tag.
 
 Version 2.6.2
 ~~~~~~~~~~~~~
 Release: 2024-04-05
 
-* Added: `CONTRIBUTING.md` file
-* Added: New `parameter` named `jobname` in `parameterset` `systemParameter` of file `platform/slurm/platform.xml` to modify the value of the `--job-name` argument in `submit.job`. During substitution in `executesub`, quotes are added around the value of `jobname`.
-* Added: Test to verify that a `step` with a `do` operation that contains a `done_file` has been successfully executed.
-* Added: `CODE_OF_CONDUCT.md` file
+* Added: ``CONTRIBUTING.md`` file
+* Added: New ``parameter`` named ``jobname`` in ``parameterset`` ``systemParameter`` of file ``platform/slurm/platform.xml`` to modify the value of the ``--job-name`` argument in ``submit.job``. During substitution in ``executesub``, quotes are added around the value of ``jobname``.
+* Added: Test to verify that a ``step`` with a ``do`` operation that contains a ``done_file`` has been successfully executed.
+* Added: ``CODE_OF_CONDUCT.md`` file
 * Added: JUBE logo in svg and eps format
 * Fixed: Resolved deprecation warnings
-* Fixed: Parameters of a dependent step with an update_mode `step` are updated when a `jube continue` is executed.
-* Fixed: Allow YAML and XML scripts to include paths per `include` in `include-path`.
-* Fixed: Use correct `continue` log file for parallel `step` execution.
-* Deprecated: Comma character (`,`) will not be supported anymore in `tag` attributes. Instead use `|`, `+` and `!`. 
-* Changed: The `unit` of a `parameter` or `pattern` will also be displayed in the results output when a `title` is specified.
-* Changed: Redesign of the `README.md` file
+* Fixed: Parameters of a dependent step with an update_mode ``step`` are updated when a ``jube continue`` is executed.
+* Fixed: Allow YAML and XML scripts to include paths per ``include`` in ``include-path``.
+* Fixed: Use correct ``continue`` log file for parallel ``step`` execution.
+* Deprecated: Comma character (``,``) will not be supported anymore in ``tag`` attributes. Instead use ``|``, ``+`` and ``!``.
+* Changed: The ``unit`` of a ``parameter`` or ``pattern`` will also be displayed in the results output when a ``title`` is specified.
+* Changed: Redesign of the ``README.md`` file
 * Changed: Colors on website
 
 Version 2.6.1
@@ -102,30 +145,30 @@ Version 2.6.1
 Release: 2023-11-28
 
 * Added: CITATION.cff file
-* Added: New argument `-w` for command line option `jube info` to print information about the given workpackage.
-* Fixed: Overwrite the `sub` with the same `source`, so that the substitution with `init_with` will work again.
-* Changed: The `substitute_tests` has been adapted so that the tests fail when the bug fixed in this release occurs.
+* Added: New argument ``-w`` for command line option ``jube info`` to print information about the given workpackage.
+* Fixed: Overwrite the ``sub`` with the same ``source``, so that the substitution with ``init_with`` will work again.
+* Changed: The ``substitute_tests`` has been adapted so that the tests fail when the bug fixed in this release occurs.
 
 Version 2.6.0
 ~~~~~~~~~~~~~
 Release: 2023-11-16
 
-* Added: New option `<check_tags>`, which allows you to specify tags that must be set for the script to run.
-* Added: New optional `mode` attribute to the `sub`-tag, allowing `regex` substitution as an alternative to `text`-based substitution. The latter remains the default.
-* Added: The `jube result` command line call has been extended by the options `--select` and `--exclude` to show and hide selected result columns.
-* Added: New command line option `jube output` to print out the path and the contents of the files stdout and stderr.
-* Added: A new `unit` attribute to `parameter`, which has the same function as the `unit` attribute of `pattern`.
-* Added: New jube variable `$jube_wp_status` which contains the status of the current workpackage at the time the variable is evaluated.
+* Added: New option ``<check_tags>``, which allows you to specify tags that must be set for the script to run.
+* Added: New optional ``mode`` attribute to the ``sub``-tag, allowing ``regex`` substitution as an alternative to ``text``-based substitution. The latter remains the default.
+* Added: The ``jube result`` command line call has been extended by the options ``--select`` and ``--exclude`` to show and hide selected result columns.
+* Added: New command line option ``jube output`` to print out the path and the contents of the files stdout and stderr.
+* Added: A new ``unit`` attribute to ``parameter``, which has the same function as the ``unit`` attribute of ``pattern``.
+* Added: New jube variable ``$jube_wp_status`` which contains the status of the current workpackage at the time the variable is evaluated.
 * Added: New YAML schema file.
-* Added: Missing `database`-tag to dtd, rnc and xsd schema files. (Issue #1 on GitHub)
+* Added: Missing ``database``-tag to dtd, rnc and xsd schema files. (Issue #1 on GitHub)
 * Added: A validity check by use of the pip package ruamel.yaml is introduced. This package is used if it is installed. Otherwise, there will be no validity check for yaml files.
-* Fixed: The `include-path` for YAML scripts and added an usage example to the advanced tutorial. (Issue #2 on GitHub)
-* Fixed: `export` of an empty `parameter`. (Issue #3 on GitHub)
+* Fixed: The ``include-path`` for YAML scripts and added an usage example to the advanced tutorial. (Issue #2 on GitHub)
+* Fixed: ``export`` of an empty ``parameter``. (Issue #3 on GitHub)
 * Fixed: Backward compatibility for floating number value definitions of parameters of type int was restored such that only warning messages are printed in this case.
 * Fixed: Typos and bugs in the glossary and the help message. 
-* Changed: The `files_and_sub`, `parallel_workpackages`, `result_creation`, `result_database` and `tagging` example has been updated.
-* Changed: The `jube complete` help output was debugged.
-* Changed: The tests for the examples have been completely rewritten to avoid using `run.log` files.
+* Changed: The ``files_and_sub``, ``parallel_workpackages``, ``result_creation``, ``result_database`` and ``tagging`` example has been updated.
+* Changed: The ``jube complete`` help output was debugged.
+* Changed: The tests for the examples have been completely rewritten to avoid using ``run.log`` files.
 * Changed: Improved CI: separated tests and automatic tasks for releases.
 
 Version 2.5.1
@@ -140,11 +183,11 @@ Version 2.5.0
 ~~~~~~~~~~~~~
 Release: 2022-08-22
 
-* Several independent workpackages within a step can be executed by multiple processes in parallel by stating `procs=#number_of_parallel_processes#` within the `step` tag. An example and a documentation entry was added.
-* A result database can be produced by use of the `database` tag. An example and a documentation entry was added.
-* `python2`-support was removed.
+* Several independent workpackages within a step can be executed by multiple processes in parallel by stating ``procs=#number_of_parallel_processes#`` within the ``step`` tag. An example and a documentation entry was added.
+* A result database can be produced by use of the ``database`` tag. An example and a documentation entry was added.
+* ``python2``-support was removed.
 * A couple of unittests were added which now include the testing of most of the examples.
-* Sample `run.log` of most examples were added to `tests/examples_output`.
+* Sample ``run.log`` of most examples were added to ``tests/examples_output``.
 * Some yaml example scripts were corrected.
 * The MANIFEST file was removed.
 * A typo in the error message was fixed.
@@ -160,39 +203,39 @@ Version 2.4.3
 ~~~~~~~~~~~~~
 Release: 2022-07-20
 
-* Fixes a bug related to `<include>` and `init-with` combinations.
-* `JUBE_EXEC_SHELL` is now also taken into account during parameter evaluation.
-* `jube status` now also returns `ERROR` state.
-* Fixes a bug of using `$$` in shell commands.
-* Updates *SLURM* `gres` default value in platform files.
+* Fixes a bug related to ``<include>`` and ``init-with`` combinations.
+* ``JUBE_EXEC_SHELL`` is now also taken into account during parameter evaluation.
+* ``jube status`` now also returns ``ERROR`` state.
+* Fixes a bug of using ``$$`` in shell commands.
+* Updates *SLURM* ``gres`` default value in platform files.
 * Fixes a bug of having a list of benchmarks in YAML format.
 
 Version 2.4.2
 ~~~~~~~~~~~~~
 Release: 2021-11-30
 
-* JUBE will raise an error if an changed `work_dir` contains unknown variables.
-* A bug was solved which enabled `dotall="true"` by default for all pattern, which can make those costly to evaluate.
+* JUBE will raise an error if an changed ``work_dir`` contains unknown variables.
+* A bug was solved which enabled ``dotall="true"`` by default for all pattern, which can make those costly to evaluate.
 * Fixes a bug in result data processing.
-* Fixes a bug in YAML input format if `benchmark` key is not used.
+* Fixes a bug in YAML input format if ``benchmark`` key is not used.
 * A empty value in YAML input format will now be treated like an empty String not as a `None` value.
 * Avoid crash due to overflow error for huge pattern values.
-* Fixes a bug, which blocked `include` blocks to include other `include` blocks.
-* `setup.py` now moves all additional non-code data to `.../share/jube`, which allows better utilization of `pip` based installation
+* Fixes a bug, which blocked ``include`` blocks to include other ``include`` blocks.
+* ``setup.py`` now moves all additional non-code data to ``.../share/jube``, which allows better utilization of ``pip`` based installation
 
 Version 2.4.1
 ~~~~~~~~~~~~~
 Release: 2021-02-09
 
-* A bug was solved, if a benchmark used the older `,`-separated `tag=` format in contrast to the new layout introduced in *version 2.2.2*.
+* A bug was solved, if a benchmark used the older ``,``-separated ``tag=`` format in contrast to the new layout introduced in *version 2.2.2*.
 * A warning message in context of newer *YAML* versions was removed.
 * A Python3 problem inside the *YAML* parser was solved.
-* A bug was solved, which was raised if the benchmark was started on a different filesystem then the one which was configured within `outpath`.
-* The `jube` base script within `bin` will now use `python3` by default. This is necessary as many newer systems does not have a "standard" `python`
-  defined by default. In addition the additional script `jube-python2` is now available, which utilizes `python2`. 
+* A bug was solved, which was raised if the benchmark was started on a different filesystem then the one which was configured within ``outpath``.
+* The ``jube`` base script within ``bin`` will now use ``python3`` by default. This is necessary as many newer systems does not have a "standard" ``python``
+  defined by default. In addition the additional script ``jube-python2`` is now available, which utilizes ``python2``.
   So far Python 2 is still fully supported but can be seen deprecated and future versions of *JUBE* might break 
   the Python 2 backwards compatibility.
-* All `style=pretty` tables in *JUBE* will now use a markdown like format to allow easier integration within other tools.
+* All ``style=pretty`` tables in *JUBE* will now use a markdown like format to allow easier integration within other tools.
 
 Version 2.4.0
 ~~~~~~~~~~~~~

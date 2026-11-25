@@ -25,6 +25,7 @@ Contents:
    :maxdepth: 4
 
    introduction
+   transition
    tutorial
    advanced
    faq

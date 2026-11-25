@@ -21,6 +21,7 @@
 import unittest
 import os
 import jube.util.database_interface
+import jube.conf
 
 
 class TestDatabaseInterface(unittest.TestCase):
@@ -60,7 +61,7 @@ class TestDatabaseInterface(unittest.TestCase):
     def tearDown(self):
         """Disconnect and remove database"""
         self.db.disconnect()
-        os.remove("database.db")
+        os.remove(jube.conf.DATABASE_FILENAME)
 
 
 if __name__ == "__main__":

@@ -54,6 +54,9 @@ class Database(KeyValuesResult):
             # All keys: print([key.name for key in self._keys])
             # col_names = [key.name for key in self._keys]
             # All data: print(self.data)
+            if len(self.keys) == 0:
+                LOGGER.debug(f'Missing key_tag in the database "{self.name}"')
+                return
             keys = [k.resulting_name for k in self.keys]
 
             # check if all primekeys are in keys
@@ -92,11 +95,6 @@ class Database(KeyValuesResult):
                 # Add key with primekey=true to primekeys and use set to remove duplicates
                 self._primekeys = list(
                     set(self._primekeys + [k.resulting_name for k in self._keys if k.primekey]))
-
-                if len(self._primekeys) > 0:
-                    LOGGER.warning("The `primekeys` attribute of the `<database>`-tag is deprecated. "
-                                   "Instead, use the new `primekey` attribute of the `<key>`-tag. "
-                                   '(<key primekey="true"|"false">..</key>)')
 
                 # create new table with a name of stored in variable self.name if it does not exists
                 db.create_database_table(
@@ -155,6 +153,8 @@ class Database(KeyValuesResult):
 
     def __init__(self, name, res_filter=None, primekeys=None, db_file=None):
         KeyValuesResult.__init__(self, name, None, res_filter)
+        if primekeys is None:
+            primekeys = list()
         self._primekeys = primekeys
         self._db_file = db_file
 
@@ -179,15 +179,13 @@ class Database(KeyValuesResult):
                                                          preserve_datatype=True)
         return Database.DatabaseData(result_data, self._primekeys, self._db_file)
 
-    def add_information_to_database(self, db, benchmark_id, update=False):
+    def add_information_to_database(self, db, benchmark_id):
         """Store database information in database"""
         try:
             db.start_transaction()
-            result_id = Result.add_information_to_database(
-                self, db, benchmark_id, update)
+            result_id = Result.add_information_to_database(self, db, benchmark_id)
             database_data = {
                 "database_name": self._name,
-                "file": str(self._db_file),
                 "result_id": result_id
             }
             if self._db_file is not None:

@@ -478,6 +478,8 @@ Check *JUBE* version
 
 .. index:: gui
 
+.. _gui:
+
 gui
 ~~~~~~
 
@@ -498,6 +500,8 @@ show the configuration and workpackage information of a given benchmark
 
 .. index:: jube-autorun
 
+.. _jube-autorun:
+
 jube-autorun
 ~~~~~~~~~~~~
 
@@ -505,21 +509,21 @@ automate full benchmark execution, including steps that run asynchronously, e.g.
 
 .. code-block:: none
 
-   jube-autorun [-r ARG] [-c ARG] [-a ARG] [-s ARG] [-p ARG] [-o] FILE
+   jube-autorun [-r "ARG"] [-c "ARG"] [-a "ARG"] [-s "ARG"] [-p "ARG"] [-o] FILE
 
-``-r ARG``
+``-r "ARG"``
    additional run arguments (see ``jube run`` command)
 
-``-c ARG``
+``-c "ARG"``
    additional continue arguments (see ``jube continue`` command)
 
-``-a ARG``
+``-a "ARG"``
    additional analyse arguments (see ``jube analyse`` command)
 
-``-s ARG``
+``-s "ARG"``
    additional result arguments (see ``jube result`` command)
 
-``-p ARG``
+``-p "ARG"``
    progress check interval in seconds (default: ``30``)
 
 ``-o``

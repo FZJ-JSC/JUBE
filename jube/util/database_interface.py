@@ -18,6 +18,7 @@
 """Database Interface"""
 
 import jube.log
+import jube.conf
 import os
 import sqlite3
 
@@ -28,7 +29,7 @@ class Database_Interface(object):
 
     """Interface to run all database options"""
 
-    def __init__(self, name="database.db"):
+    def __init__(self, name=jube.conf.DATABASE_FILENAME):
         """Initialize the database object with given name"""
         self._name = name
 
@@ -142,12 +143,13 @@ class Database_Interface(object):
 
         self._cursor.execute(query, params)
 
-    def alter_table(self, statement, table_name, column):
-        """Execute a query to delete the given column in the given table"""
-        query = f"ALTER TABLE {table_name} {statement}"
-        query += f" COLUMN {', '.join(column)}"
+    def alter_table(self, statement, table_name, columns):
+        """Execute queries to delete/add the given columns in the given table"""
+        for column in columns:
+            query = f"ALTER TABLE {table_name} {statement}"
+            query += f" COLUMN {column}"
 
-        self._cursor.execute(query)
+            self._cursor.execute(query)
 
     def start_transaction(self):
         """Start the transaction"""

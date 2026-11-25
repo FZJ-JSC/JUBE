@@ -246,7 +246,8 @@ CREATE TABLE IF NOT EXISTS SelectedParameter
 -- Table Environment
 CREATE TABLE IF NOT EXISTS Environment
 (
-    environment_name TEXT NOT NULL PRIMARY KEY,
+    environment_id INTEGER NOT NULL PRIMARY KEY,
+    environment_name TEXT NOT NULL,
     value TEXT,
     env INTEGER NOT NULL
 );
@@ -254,10 +255,10 @@ CREATE TABLE IF NOT EXISTS Environment
 -- Table WorkpackageEnvironment
 CREATE TABLE IF NOT EXISTS WorkpackageEnvironment
 (
-    environment_name TEXT NOT NULL,
+    environment_id INTEGER NOT NULL,
     workpackage_id INTEGER NOT NULL,
-    PRIMARY KEY (environment_name, workpackage_id),
-    FOREIGN KEY (environment_name) REFERENCES Environment(environment_name) ON DELETE CASCADE,
+    PRIMARY KEY (environment_id, workpackage_id),
+    FOREIGN KEY (environment_id) REFERENCES Environment(environment_id) ON DELETE CASCADE,
     FOREIGN KEY (workpackage_id) REFERENCES Workpackage(workpackage_id) ON DELETE CASCADE
 );
 
@@ -280,7 +281,7 @@ CREATE TABLE IF NOT EXISTS Pattern
     pattern_default TEXT,
     value TEXT NOT NULL,
     patternset_name TEXT NOT NULL,
-    PRIMARY KEY (pattern_name, patternset_name)
+    PRIMARY KEY (pattern_name, patternset_name),
     FOREIGN KEY (patternset_name) REFERENCES Patternset(patternset_name) ON DELETE CASCADE
 );
 
@@ -371,7 +372,7 @@ CREATE TABLE IF NOT EXISTS ResultTableColumn
     column_name TEXT NOT NULL,
     title TEXT,
     format TEXT,
-    colw TEXT,
+    colw INTEGER,
     table_name TEXT NOT NULL,
     FOREIGN KEY (table_name) REFERENCES ResultTable(table_name) ON DELETE CASCADE
 );
@@ -384,7 +385,7 @@ CREATE TABLE IF NOT EXISTS ResultSyslog
     format TEXT,
     filter TEXT,
     host TEXT,
-    port INTEGER DEFAULT 541 NOT NULL,
+    port INTEGER DEFAULT 514 NOT NULL,
     sort TEXT,
     result_id INTEGER NOT NULL,
     FOREIGN KEY (result_id) REFERENCES Result(result_id) ON DELETE CASCADE

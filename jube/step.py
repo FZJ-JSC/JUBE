@@ -546,7 +546,7 @@ class Operation(object):
         False => operation pending
         """
         if not self.active(parameter_dict):
-            return True
+            return True, True
 
         if environment is not None:
             env = environment
@@ -621,7 +621,7 @@ class Operation(object):
 
             # Execute "do"
             LOGGER.debug(">>> {0}".format(do))
-            if (not jube.conf.DEBUG_MODE) and (do != ""):
+            if (not jube.conf.DEBUG_MODE) and (do.strip() != ""):
                 LOGGER.debug("    stdout: {0}".format(
                     os.path.abspath(stdout_path)))
                 LOGGER.debug("    stderr: {0}".format(

@@ -208,15 +208,18 @@ def element_tree_tostring(element, encoding=None):
 
 def format_value(format_string, value):
     """Return formatted value"""
-    if (type(value) is not int) and \
-            (("d" in format_string) or ("b" in format_string) or
-             ("c" in format_string) or ("o" in format_string) or
-             ("x" in format_string) or ("X" in format_string)):
-        value = int(float(value))
-    elif (type(value) is not float) and \
-         (("e" in format_string) or ("E" in format_string) or
-          ("f" in format_string) or ("F" in format_string) or
-          ("g" in format_string) or ("G" in format_string)):
-        value = float(value)
-    format_string = "{{0:{0}}}".format(format_string)
-    return format_string.format(value)
+    try:
+        if (type(value) is not int) and \
+                (("d" in format_string) or ("b" in format_string) or
+                 ("c" in format_string) or ("o" in format_string) or
+                 ("x" in format_string) or ("X" in format_string)):
+            value = int(float(value))
+        elif (type(value) is not float) and \
+                (("e" in format_string) or ("E" in format_string) or
+                 ("f" in format_string) or ("F" in format_string) or
+                 ("g" in format_string) or ("G" in format_string)):
+            value = float(value)
+        format_string = "{{0:{0}}}".format(format_string)
+        return format_string.format(value)
+    except ValueError:
+        raise ValueError(f'Warning: "{value}" could not be formatted with "{format_string}"')

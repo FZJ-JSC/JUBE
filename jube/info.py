@@ -105,14 +105,15 @@ def print_benchmark_info(benchmark):
     timestamps = jube.util.util.read_timestamps(
         os.path.join(benchmark.bench_dir, jube.conf.TIMESTAMPS_INFO))
 
+    configuration_file = jube.main._configuration_exists(benchmark.bench_dir)
+
     if "start" in timestamps:
         time_start = timestamps["start"]
     else:
         # Starttime is workpackage.xml creation time
         time_start = time.strftime(
             "%Y-%m-%d %H:%M:%S",
-            time.localtime(os.path.getctime(os.path.join(
-                benchmark.bench_dir, jube.conf.CONFIGURATION_FILENAME))))
+            time.localtime(os.path.getctime(configuration_file)))
     if "change" in timestamps:
         time_change = timestamps["change"]
     else:
@@ -169,13 +170,23 @@ def print_benchmark_info(benchmark):
             print("\n   Fileset name: " + fileset_name)
             file_info = [("type", "name", "path", "source_dir", "target_dir",
                           "rel_path_ref", "active")]
+            prepare_info = [("prepare", "stdout", "stderr", "active", "work_dir")]
             for file in fileset:
-                name = file._name if file._name else ""
-                rel_path_ref = "internal" if file._is_internal_ref else "external"
-                file_info.append((file.file_type, name, file.path, file.source_dir,
-                                  file.target_dir, rel_path_ref, str(file.active)))
+                if type(file) is not jube.fileset.Prepare:
+                    name = file._name if file._name else ""
+                    rel_path_ref = "internal" if file._is_internal_ref else "external"
+                    file_info.append((file.file_type, name, file.path, file.source_dir,
+                                      file.target_dir, rel_path_ref, str(file.active)))
+                else:
+                    stdout = file.stdout_filename if file.stdout_filename else ""
+                    stderr = file.stderr_filename if file.stderr_filename else ""
+                    work_dir = file.work_dir if file.work_dir else ""
+                    prepare_info.append((file.do, stdout, stderr, file.active_string, work_dir))
             print("   Files:")
             print("\n" + jube.util.output.text_table(file_info, use_header_line=True,
+                                                     indent=2))
+            print("   Prepare:")
+            print("\n" + jube.util.output.text_table(prepare_info, use_header_line=True,
                                                      indent=2))
 
     # Create pattern overview
@@ -280,9 +291,11 @@ def print_benchmark_info(benchmark):
                             done_time = time.localtime(
                                 os.path.getmtime(done_file))
                     # DEPRECATED (END): Future versions will no longer support XML files
-                    else:
+                    elif workpackage.done_time is not None:
                         done_time = time.strptime(
                             workpackage.done_time, "%Y-%m-%d %H:%M:%S")
+                    else:
+                        done_time = time.localtime(0)
                     last_finish = max(last_finish, done_time)
                 if workpackage.error:
                     cnt_error += 1
@@ -340,7 +353,7 @@ def print_benchmark_info(benchmark):
                 print("\n" + jube.util.output.text_table(table_info, use_header_line=True,
                                                          indent=3))
                 for column in result._keys:
-                    colw = column.colw if column.colw else ""
+                    colw = str(column.colw) if column.colw else ""
                     col_format = column.format if column.format else ""
                     title = column.title if column.title else ""
                     column_info.append((column.name, colw, col_format, title))
@@ -350,9 +363,10 @@ def print_benchmark_info(benchmark):
             elif result_type == "Database":
                 database_info = [("name", "primekeys", "file", "filter")]
                 key_info = [("key", "title")]
+                file = result.file if result.file else ""
                 res_filter = result.res_filter if result.res_filter else ""
                 database_info.append((result.name, ", ".join(
-                    result.primekeys), result.file, res_filter))
+                    result.primekeys), file, res_filter))
 
                 print("   Database Info:")
                 print("\n" + jube.util.output.text_table(database_info, use_header_line=True,
@@ -369,7 +383,7 @@ def print_benchmark_info(benchmark):
                 key_info = [("key", "format", "title")]
                 address = result.address if result.address else ""
                 host = result.host if result.host else ""
-                port = result.port if result.port else ""
+                port = str(result.port) if result.port else ""
                 res_filter = result.res_filter if result.res_filter else ""
                 syslog_info.append((result.name, address, host, port, ", ".join(result.sort),
                                     result.sys_format, res_filter))

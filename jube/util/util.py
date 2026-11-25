@@ -266,6 +266,7 @@ def convert_type(name, value_type, value, stop=True):
             raise ValueError(
                 f'"{value}" from "{name}" cannot be represented as a "{value_type}"')
         else:
+            LOGGER.debug(f'"Warning: {value}" from "{name}" cannot be represented as a "{value_type}"')
             result_value = value
     if value_type_incorrect:
         LOGGER.debug(

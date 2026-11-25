@@ -23,6 +23,7 @@ import jube.gui.tabs as tabs
 import math
 from jube.conf import BLUE, LIGHT_BLUE, GREY, LIGHT_GREY, WHITE
 from jube.gui.sortabletreeview import SortableTreeview
+from jube.util.util import resolve_depend
 
 
 class Page(tk.Frame):
@@ -173,7 +174,7 @@ class MainPage(Page):
             self._label_comment.config(
                 text="comment: "+f"{self._benchmark._comment!r}")
         self._label_comment.pack(anchor="w")
-        if len(self._benchmark._tags) != 0:
+        if len(self._benchmark._tag_docu) != 0:
             self._label_tag_docu.pack(anchor="w")
             for tag, desc in self._benchmark._tag_docu.items():
                 self._tree_tag_docu.insert(
@@ -220,11 +221,15 @@ class MainPage(Page):
         """Calculates for each step on which height/level (of the dependency graph) it needs to be"""
         levels = {}
         level_len = 0
-        for step in self._benchmark._steps.values():
+
+        depend_dict = dict([(step.name, step.depend) for step in self._benchmark.steps.values()])
+        ordered_names = resolve_depend(depend_dict)
+        for step_name in ordered_names:
+            step = self._benchmark.steps[step_name]
             j = -1
             for depend in step.depend:
                 level = level_len - 1
-                while (level >= 0 and depend not in [step.name for step in levels[level]]):
+                while (level >= 0 and depend not in [s.name for s in levels[level]]):
                     level = level - 1
                 if level > j:
                     j = level

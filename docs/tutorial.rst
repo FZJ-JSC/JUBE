@@ -24,7 +24,9 @@ JUBE tutorial
 .. highlight:: bash
    :linenothreshold: 5
 
-This tutorial is meant to give you an overview about the basic usage of *JUBE*.
+.. Previous message: This tutorial is meant to give you an overview about the basic usage of *JUBE*.
+
+If you are already familiar with JUBE 2.x and want to transition to the new JUBE version 3.0, then check out :ref:`transition`.  If you are new to JUBE, continue with the following tutorial to get an overview about the basic usage of *JUBE*.
 
 .. index:: installation
 
@@ -221,7 +223,7 @@ Inside the benchmark directory you will see the following structure:
    |
    +- 000000               # the benchmark id
       |
-      +- database.db       # the stored benchmark configuration and workpackage information
+      +- jube_run_state.db       # the stored benchmark configuration and workpackage information
       +- run.log           # log information
       +- 000000_say_hello  # the workpackage
          |
@@ -438,7 +440,7 @@ The resulting directory-tree will be:
    |
    +- 000000               # the benchmark id
       |
-      +- database.db       # the stored benchmark configuration and workpackage information
+      +- jube_run_state.db       # the stored benchmark configuration and workpackage information
       +- 000000_sub_step   # the workpackage ($number = 1, $zahl = 2)
          |
          +- work           # user sandbox folder

@@ -37,7 +37,7 @@ def load_help():
         i += 1
     for line in help_file:
         # search for new abstract inside of help file
-        matcher = re.match(r"^(\S+)s*$", line)
+        matcher = re.match(r"^(\S+)\s*$", line)
         if matcher is not None:
             group = matcher.group(1)
             HELP[group] = ""

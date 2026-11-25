@@ -115,32 +115,19 @@ def output(args):
     found_workpackages = search_for_workpackage(args, True)
 
     for wp in found_workpackages:
-        # create parameter dictionary
-        param_dict = dict()
-        # all parameter from the benchmark
-        for param_set in wp.benchmark.parametersets.values():
-            for param in param_set.all_parameters:
-                param_dict[param.name] = param.value
-        # all jube parameter from the workpackage
-        for param in wp.get_jube_parameterset():
-            param_dict[param.name] = param.value
-        # all jube parameter from the benchmark
-        for param in wp.benchmark.get_jube_parameterset():
-            param_dict[param.name] = param.value
-
         # create work directory
         if wp.step.alt_work_dir is None:
             work_dir = [os.getcwd(), wp.work_dir]
         else:
             dir_cache = jube.util.util.substitution(wp.step.alt_work_dir,
-                                                    param_dict)
+                                                    wp.parameter_dict)
             dir_cache = os.path.expandvars(os.path.expanduser(dir_cache))
             work_dir = [os.getcwd(), dir_cache]
 
         for operation in wp.step.operations:
             if operation.stdout_filename is not None:
                 stdout_filename = jube.util.util.substitution(
-                    operation.stdout_filename, param_dict)
+                    operation.stdout_filename, wp.parameter_dict)
                 stdout_filename = \
                     os.path.expandvars(os.path.expanduser(stdout_filename))
             else:
@@ -152,7 +139,7 @@ def output(args):
 
             if operation.stderr_filename is not None:
                 stderr_filename = jube.util.util.substitution(
-                    operation.stderr_filename, param_dict)
+                    operation.stderr_filename, wp.parameter_dict)
                 stderr_filename = \
                     os.path.expandvars(os.path.expanduser(stderr_filename))
             else:
@@ -177,9 +164,12 @@ def output(args):
     # show content of file, not only filename
     if args.display:
         for path in paths:
-            LOGGER.info(path + "\n")
-            file = open(path)
-            LOGGER.info(file.read() + "\n")
+            try:
+                with open(path) as file:
+                    LOGGER.info(path + "\n")
+                    LOGGER.info(file.read() + "\n")
+            except (FileNotFoundError, IsADirectoryError):
+                LOGGER.error(f"{path} is not a file/does not exist!")
     else:
         for path in paths:
             LOGGER.info(path + "\n")
@@ -392,6 +382,8 @@ def _load_existing_benchmark(args, benchmark_folder, restore_workpackages=True,
                                         strict=args.strict)
             benchmark = parser.load_benchmark_from_configuration(
                 db, benchmark_folder)
+            if benchmark is None:
+                return None
         except IOError as exception:
             LOGGER.warning(str(exception))
             return None
@@ -746,7 +738,7 @@ def _update_analyse_and_result(args, benchmark):
         else:
             include_paths = None
         parser = jube.jubeio.Parser(args.update, tags, include_paths,
-                                    args.force, args.strict)
+                                    force = args.force, strict = args.strict)
         benchmarks = parser.benchmarks_from_xml()[0]
 
         # Update benchmark
@@ -807,7 +799,6 @@ def _manipulate_comment(benchmark_folder, args):
     benchmark.update_benchmark_comment_in_database()
 
 
-@staticmethod
 def _configuration_exists(benchmark_folder):
     """Search for configuration file and returns found file"""
     # DEPRECATED (BEGIN): Future versions will no longer support XML files
@@ -824,7 +815,6 @@ def _configuration_exists(benchmark_folder):
     return False
 
 
-@staticmethod
 def _workpackage_exists(benchmark_folder):
     """Search for configuration file and returns found file"""
     # DEPRECATED (BEGIN): Future versions will no longer support XML files
@@ -1194,7 +1184,7 @@ def _get_args_parser():
     # calculate max number of keyword columns
     max_columns = jube.conf.DEFAULT_WIDTH // max_word_length
     # fill keyword list to match number of columns
-    help_keys += [""] * (len(help_keys) % max_columns)
+    help_keys += [""] * ((max_columns - (len(help_keys) % max_columns)) % max_columns)
     help_keys = list(zip(*[iter(help_keys)] * max_columns))
     # create overview
     help_overview = jube.util.output.text_table(help_keys, separator="   ",

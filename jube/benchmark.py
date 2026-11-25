@@ -226,6 +226,7 @@ class Benchmark(object):
         xml_configuration = os.path.join(
             self.bench_dir, jube.conf.CONFIGURATION_FILENAME)
         if os.path.exists(xml_configuration):
+            LOGGER.warning(f"'{xml_configuration}' has been replaced by '{self.db._name}'")
             os.remove(xml_configuration)
 
     def delete_xml_workpackages(self):
@@ -234,6 +235,7 @@ class Benchmark(object):
         xml_workpackages = os.path.join(
             self.bench_dir, jube.conf.WORKPACKAGES_FILENAME)
         if os.path.exists(xml_workpackages):
+            LOGGER.warning(f"'{xml_workpackages}' has been replaced by '{self.db._name}'")
             os.remove(xml_workpackages)
 
     @property
@@ -861,17 +863,18 @@ class Benchmark(object):
         """Update benchmark configuration in database"""
         self.db.connect()
         # Update patternsets in database
+        self.db.delete("Patternset", {"benchmark_id": self._id})
         for patternset in self._patternsets.values():
-            patternset.add_information_to_database(
-                self.db, self._id, update=True)
+            patternset.add_information_to_database(self.db, self._id)
         # Update analyser in database
+        self.db.delete("Analyser", {"benchmark_id": self._id})
         for analyser in self._analyser.values():
-            analyser.add_information_to_database(
-                self.db, self._id, update=True)
+            analyser.add_information_to_database(self.db, self._id)
         # Update results in database
+        self.db.delete("Result", {"benchmark_id": self._id})
         for result_name in self._results_order:
             result = self._results[result_name]
-            result.add_information_to_database(self.db, self._id, update=True)
+            result.add_information_to_database(self.db, self._id)
         self.db.disconnect()
 
     def update_benchmark_comment_in_database(self):

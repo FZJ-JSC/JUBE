@@ -770,7 +770,7 @@ Glossary
           ...
         </syslog>
 
-     * Syslog daemon can be given by a ``host`` and ``port`` combination (default ``port``: 541) or
+     * Syslog daemon can be given by a ``host`` and ``port`` combination (default ``port``: 514) or
        by a socket ``address`` e.g.: ``/dev/log`` (mixing of host and address is not allowed)
      * ``format`` is optional: can contain a log format written in a pythonic way (default: ``jube[%(process)s]: %(message)s``)
      * ``sort`` is optional: can contain a list of parameter- or patternnames (separated by ,).
@@ -886,7 +886,7 @@ Glossary
                  +- ...
               +- 000002_execute
               +- result (result data)
-              +- database.db (benchmark configuration and workpackage information)
+              +- jube_run_state.db (benchmark configuration and workpackage information)
               +- analyse.xml (analyse data)
            +- 000001 (determined through benchmark-id)
               |
