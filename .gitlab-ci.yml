@@ -293,16 +293,14 @@ tests:python_linter:
 
 deploy:dist_package:
     stage: deploy
-    <<: *clone_repo
     needs:
         - tests:packaging
+        - packaging:hatch
     script:
         - echo "Copying distribution package to web server"
-        - cd "${CI_PROJECT_DIR}/${CI_JOB_NAME#*:}"
+        - cd "${CI_PROJECT_DIR}"
+        - ls .
         - "sshpass -e -P 'passphrase for key' rsync -rlgoDzP --del dist/* apps_jube_docu:software/"
-        # Cleaning up
-        - cd ${CI_PROJECT_DIR}
-        - rm -r "${CI_PROJECT_DIR}/${CI_JOB_NAME#*:}"
     rules:
         - if: $CI_COMMIT_TAG =~ /^REL-.*/
 
