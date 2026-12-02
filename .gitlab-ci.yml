@@ -313,10 +313,16 @@ deploy:download_page:
         - "sshpass -e -P 'passphrase for key' rsync -rlgoDzP apps_jube_get_download_file:download.php ./"
     script:
         - export RELEASE=${CI_COMMIT_TAG#*-}
-        - sed -i "s/^\$current_version = \"[0-9].[0-9].[0-9]\";/\$current_version = \"${RELEASE}\";/" download.php
-        - sed -i "s/^\$versions = array(\(.*\));$/\$versions = array(\1,\"${RELEASE}\");/" download.php
-        - sed -i "s/^\$published_versions = array(/\$published_versions = array(\"${RELEASE}\",/" download.php
+        - |
+            if grep -qF "\"${RELEASE}\"" download.php; then
+              echo "Version ${RELEASE} already present, not adding it again"
+            else
+              sed -i "s/^\$current_version = \"[^\"]*\";/\$current_version = \"${RELEASE}\";/" download.php
+              sed -i "s/^\$versions = array(\(.*\));$/\$versions = array(\1,\"${RELEASE}\");/" download.php
+              sed -i "s/^\$published_versions = array(/\$published_versions = array(\"${RELEASE}\",/" download.php
+            fi
         - echo ${RELEASE} > version
+
     after_script:
         - echo "Copying distribution package to web server"
         - "sshpass -e -P 'passphrase for key' rsync -rlgoDzP --del download.php version apps_jube_docu:"
