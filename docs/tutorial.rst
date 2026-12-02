@@ -41,7 +41,7 @@ To use the *JUBE* command line tool, the ``PYTHONPATH`` must contain the positio
 
    >>> pip3 install http://apps.fz-juelich.de/jsc/jube/download.php?version=latest --user
    # or
-   >>> pip3 install http://apps.fz-juelich.de/jsc/jube/download.php?version=latest --prefix=...
+   >>> pip3 install http://apps.fz-juelich.de/jsc/jube/download.php?version=latest --prefix=<path to install>
 
   You might have to adjust your ``PYTHONPATH``.
 

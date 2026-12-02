@@ -23,7 +23,7 @@ Release notes
 
 Version 3.0.0
 ~~~~~~~~~~~~~
-Release: 2026-11-25
+Release: 2026-12-02
 
 * Added: A database interface that stores the initial configuration and workpackage information in a database.
 
@@ -126,7 +126,7 @@ Version 2.6.2
 ~~~~~~~~~~~~~
 Release: 2024-04-05
 
-* Added: ``CONTRIBUTING.md`` file
+* Added: ``CONTRIBUTING.md`` file.
 * Added: New ``parameter`` named ``jobname`` in ``parameterset`` ``systemParameter`` of file ``platform/slurm/platform.xml`` to modify the value of the ``--job-name`` argument in ``submit.job``. During substitution in ``executesub``, quotes are added around the value of ``jobname``.
 * Added: Test to verify that a ``step`` with a ``do`` operation that contains a ``done_file`` has been successfully executed.
 * Added: ``CODE_OF_CONDUCT.md`` file

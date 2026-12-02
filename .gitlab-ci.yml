@@ -95,8 +95,8 @@ build:version:
             echo "Last version on docs/release_notes.rst: ${RELEASE}"
         # Updating version in files
         - sed -i "s/JUBE_VERSION = \".*\"/JUBE_VERSION = \"${RELEASE}\"/g" ${CI_PROJECT_DIR}/${CI_JOB_NAME#*:}/jube/conf.py
-        - sed -i "s/version = '.*'/version = '${VERSION}'/g" ${CI_PROJECT_DIR}/${CI_JOB_NAME#*:}/docs/conf.py
-        - sed -i "s/release = '.*'/release = '${RELEASE}'/g" ${CI_PROJECT_DIR}/${CI_JOB_NAME#*:}/docs/conf.py
+        - sed -i "s/version = \".*\"/version = \"${VERSION}\"/g" ${CI_PROJECT_DIR}/${CI_JOB_NAME#*:}/docs/conf.py
+        - sed -i "s/release = \".*\"/release = \"${RELEASE}\"/g" ${CI_PROJECT_DIR}/${CI_JOB_NAME#*:}/docs/conf.py
     <<: *push_files
     rules:
         - if: '$CI_COMMIT_BRANCH == "master"' # Only on the master branch
