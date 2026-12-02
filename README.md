@@ -60,7 +60,7 @@ The source code can be downloaded from any of the following places:
 - [GitHub](https://github.com/FZJ-JSC/JUBE)
 - [JSC JUBE Webpage](https://www.fz-juelich.de/en/ias/jsc/services/user-support/software-tools/jube/download)
 
-JUBE can be installed using `pip` and needs *python 3.2* or higher.
+JUBE can be installed using `pip` and needs *python 3.10* or higher.
 You will also need *SQLite* version 3.35.0 (or higher). Installation instructions can be found [here](https://apps.fz-juelich.de/jsc/jube/docu/tutorial.html#installation).
 
 The documentation for JUBE is split into Beginner Tutorial, Advanced Tutorial, 

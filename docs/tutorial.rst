@@ -33,7 +33,7 @@ If you are already familiar with JUBE 2.x and want to transition to the new JUBE
 Installation
 ~~~~~~~~~~~~
 
-Requirements: *JUBE* needs **Python 3.2** (or any higher version)
+Requirements: *JUBE* needs **Python 3.10** (or any higher version)
 
 To use the *JUBE* command line tool, the ``PYTHONPATH`` must contain the position of the *JUBE* package. This can be achieved in different ways:
 

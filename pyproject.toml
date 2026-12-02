@@ -33,7 +33,7 @@ name = "jube"
 dynamic = [ "version" ]
 description = "JUBE Benchmarking Environment"
 readme = "README.md"
-requires-python = ">=3.2"
+requires-python = ">=3.10"
 license = "GPL-3.0-only"
 license-files = ["LICENSE", "AUTHORS"]
 authors = [
@@ -53,7 +53,7 @@ classifiers = [
     "Intended Audience :: System Administrators",
     "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
     "Operating System :: POSIX :: Linux",
-    "Programming Language :: Python :: 3.2",
+    "Programming Language :: Python :: 3.10",
     "Topic :: System :: Monitoring",
     "Topic :: System :: Benchmark",
     "Topic :: Software Development :: Testing"
