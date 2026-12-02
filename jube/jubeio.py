@@ -933,7 +933,7 @@ class Parser(object):
                     workpackage.done_time = time.strftime("%Y-%m-%d %H:%M:%S",
                                                           time.localtime(os.path.getmtime(done_file)))
                 os.remove(done_file + "_DEBUG")
-                LOGGER.warning(f"'{done_file + "_DEBUG"}' has been replaced by '{benchmark.db._name}'")
+                LOGGER.warning(f"'{done_file + '_DEBUG'}' has been replaced by '{benchmark.db._name}'")
             # Check if error file exist (status = error)
             error_file = os.path.join(workpackage.workpackage_dir,
                                       jube.conf.WORKPACKAGE_ERROR_FILENAME)
